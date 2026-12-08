@@ -47,6 +47,7 @@ class LibraryDB {
     height = 0,
     thumbnailDataUrl = '',
     fullResDataUrl = '',
+    originalDataUrl = '',
   }) {
     await this.open();
     const entryId = id || `entry_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
@@ -60,6 +61,7 @@ class LibraryDB {
       adjustments,
       width,
       height,
+      thumbnail: thumbnailDataUrl,
       fileSizeBytes: fullResDataUrl ? Math.round((fullResDataUrl.length * 3) / 4) : 0,
       createdAt,
     };
@@ -68,6 +70,7 @@ class LibraryDB {
       id: entryId,
       thumbnail: thumbnailDataUrl,
       fullRes: fullResDataUrl,
+      original: originalDataUrl || '',
     };
 
     if (this.db) {

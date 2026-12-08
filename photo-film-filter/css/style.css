@@ -385,6 +385,7 @@ canvas {
   display: none;
   flex-direction: column;
   gap: 12px;
+  contain: layout style paint;
 }
 
 .tune-drawer.open {
@@ -555,6 +556,32 @@ input[type="range"]::-webkit-slider-thumb {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
   pointer-events: none;
   line-height: 1;
+}
+
+.card-lock-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--surface-1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.filter-card.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.filter-card.is-locked .swatch-fill {
+  filter: saturate(0.75);
 }
 
 .empty-favorites-msg {
@@ -767,6 +794,7 @@ input[type="range"]::-webkit-slider-thumb {
   flex-direction: column;
   overflow: hidden;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.8);
+  contain: layout style paint;
 }
 
 .library-modal-header {

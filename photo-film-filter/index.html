@@ -22,6 +22,7 @@
   <meta name="msapplication-TileImage" content="icon-192.png">
 
   <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="preload" as="image" href="sample.jpg" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -129,7 +130,7 @@
       <div class="filter-desc" id="filterDesc">Warm pastel skin tones, soft contrast, gentle highlight roll-off</div>
       <div class="status-indicator">
         <span class="spinner-mini" id="processingSpinner" aria-hidden="true"></span>
-        <span id="engineBadge" class="badge">WASM Ready</span>
+        <span id="engineBadge" class="badge">Loading...</span>
         <span id="latencyBadge" class="badge latency">-- ms</span>
       </div>
     </div>
@@ -352,7 +353,9 @@
     </div>
   </div>
 
-  <script src="js/filter_worker.js"></script>
+  <script src="js/recipes_catalog.js"></script>
+  <script src="js/swatch_icons.js"></script>
+  <script src="js/fullscreen_viewer.js"></script>
   <script src="js/split_slider.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/library.js"></script>
