@@ -321,8 +321,67 @@ html, body {
 .clinical-banner[hidden],
 .hover-readout[hidden],
 .clay-legend[hidden],
-.pin-marker[hidden] {
+.pin-marker[hidden],
+.ui-restore-btn[hidden] {
   display: none;
+}
+
+/* Floating Restore UI Button for Clean Full-Viewport / PWA Mode */
+.ui-restore-btn {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  min-block-size: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  backdrop-filter: blur(12px);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.ui-restore-btn:hover {
+  background: var(--bg-surface-hover);
+  border-color: var(--accent);
+}
+
+/* Collapsed Panel Mode (hides dock only, keeps header + quick HUD) */
+:root[data-panel-hidden="true"] .workspace {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+}
+
+:root[data-panel-hidden="true"] .inspector-dock {
+  display: none;
+}
+
+/* Clean Full-Viewport Mode (hides all control UI for maximum mobile/PWA 3D space) */
+:root[data-ui-hidden="true"] .app-shell {
+  grid-template-rows: 1fr;
+}
+
+:root[data-ui-hidden="true"] .app-header,
+:root[data-ui-hidden="true"] .inspector-dock,
+:root[data-ui-hidden="true"] .viewport-hud-top,
+:root[data-ui-hidden="true"] .viewport-hud-bottom,
+:root[data-ui-hidden="true"] .clinical-banner,
+:root[data-ui-hidden="true"] .clay-legend {
+  display: none;
+}
+
+:root[data-ui-hidden="true"] .workspace {
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
 }
 
 /* HUD Overlays */
@@ -1509,6 +1568,58 @@ dialog.atlas-dialog::backdrop {
 
   .app-subtitle {
     display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: max(6px, env(safe-area-inset-top)) 10px 6px;
+    gap: 6px;
+    min-block-size: 46px;
+  }
+
+  .app-title {
+    font-size: 13.5px;
+  }
+
+  .header-actions {
+    gap: 5px;
+  }
+
+  .seg-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .icon-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  .status-pill {
+    display: none;
+  }
+
+  .viewport-hud-top {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .telemetry-card {
+    padding: 5px 8px;
+    gap: 6px;
+  }
+
+  .viewport-hud-bottom {
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+  }
+
+  .pill-btn, .cam-btn {
+    padding: 4px 7px;
+    font-size: 10.5px;
   }
 }
 

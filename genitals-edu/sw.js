@@ -1,4 +1,4 @@
-const CACHE_NAME = 'morphogen-3d-atlas-v5';
+const CACHE_NAME = 'morphogen-3d-atlas-v6';
 
 const APP_ASSETS = [
   './',

@@ -10,6 +10,14 @@ export const I18N = {
     langGroup: 'Language selection',
     labelsShort: 'Pins',
     toggleLabels: 'Toggle 3D anatomical callout pins (L)',
+    panelShort: 'Panel',
+    togglePanel: 'Hide or show inspector control panel (P)',
+    hideUiShort: 'Hide UI',
+    hideUiTitle: 'Hide all control UI for full 3D view (H)',
+    showUiShort: 'Show Controls',
+    showUiTitle: 'Restore atlas controls and panels (H or Esc)',
+    uiHiddenAnnounce: 'Control UI hidden for full 3D view. Press H or Escape to restore.',
+    uiShownAnnounce: 'Control UI restored.',
     toggleTheme: 'Toggle light or dark studio theme',
     openGuide: 'Open academic guide and keyboard shortcuts',
     pwaReady: 'Offline PWA',
@@ -146,7 +154,7 @@ export const I18N = {
         <li><strong>Pan:</strong> Right-drag or <kbd>Shift</kbd> + drag (2-finger drag).</li>
         <li><strong>Zoom:</strong> Scroll wheel, pinch, or <kbd>+</kbd> / <kbd>-</kbd>.</li>
         <li><strong>Pick Structure:</strong> Click any anatomical region on the 3D specimen to inspect its metadata.</li>
-        <li><strong>Shortcuts:</strong> <kbd>C</kbd> Toggle Embryology Clay · <kbd>L</kbd> Toggle 3D Pins · <kbd>R</kbd> Reset Camera.</li>
+        <li><strong>Shortcuts:</strong> <kbd>C</kbd> Toggle Embryology Clay · <kbd>L</kbd> Toggle 3D Pins · <kbd>P</kbd> Toggle Control Panel · <kbd>H</kbd> Hide/Show All UI · <kbd>R</kbd> Reset Camera.</li>
       </ul>
       <h3>Offline PWA Architecture</h3>
       <p>Cached locally via a Service Worker so laboratories, lecture halls, and clinical rotations can run the full 3D engine offline without network access.</p>
@@ -164,6 +172,14 @@ export const I18N = {
     langGroup: 'Chọn ngôn ngữ',
     labelsShort: 'Nhãn 3D',
     toggleLabels: 'Bật/tắt nhãn ghim giải phẫu 3D (L)',
+    panelShort: 'Bảng ĐK',
+    togglePanel: 'Ẩn hoặc hiện bảng điều khiển bên phải/dưới (P)',
+    hideUiShort: 'Ẩn UI',
+    hideUiTitle: 'Ẩn toàn bộ giao diện điều khiển để xem 3D toàn màn hình (H)',
+    showUiShort: 'Hiện Điều Khiển',
+    showUiTitle: 'Khôi phục thanh điều khiển và bảng tra cứu (H hoặc Esc)',
+    uiHiddenAnnounce: 'Đã ẩn giao diện điều khiển để mở rộng khung nhìn 3D. Nhấn H hoặc Esc để hiện lại.',
+    uiShownAnnounce: 'Đã hiện lại giao diện điều khiển.',
     toggleTheme: 'Chuyển giao diện sáng hoặc tối',
     openGuide: 'Mở hướng dẫn học thuật và phím tắt',
     pwaReady: 'PWA Ngoại Tuyến',
@@ -300,7 +316,7 @@ export const I18N = {
         <li><strong>Dịch chuyển:</strong> Kéo chuột phải hoặc giữ <kbd>Shift</kbd> + kéo chuột.</li>
         <li><strong>Thu phóng:</strong> Lăn con lăn chuột hoặc phím <kbd>+</kbd> / <kbd>-</kbd>.</li>
         <li><strong>Tra cứu cấu trúc:</strong> Nhấp trực tiếp lên bất kỳ vùng giải phẫu nào trên mô hình 3D.</li>
-        <li><strong>Phím tắt:</strong> <kbd>C</kbd> Bật/tắt Đất Sét Phôi Thai · <kbd>L</kbd> Bật/tắt Nhãn 3D · <kbd>R</kbd> Đặt lại góc nhìn.</li>
+        <li><strong>Phím tắt:</strong> <kbd>C</kbd> Bật/tắt Đất Sét Phôi Thai · <kbd>L</kbd> Bật/tắt Nhãn 3D · <kbd>P</kbd> Ẩn/hiện Bảng ĐK · <kbd>H</kbd> Ẩn/hiện Toàn Bộ UI · <kbd>R</kbd> Đặt lại góc nhìn.</li>
       </ul>
       <h3>Ứng Dụng Web Ngoại Tuyến (PWA)</h3>
       <p>Tài nguyên được lưu bộ nhớ đệm bằng Service Worker giúp giảng đường, phòng thực tập giải phẫu và lâm sàng chạy trơn tru hoàn toàn ngoại tuyến.</p>

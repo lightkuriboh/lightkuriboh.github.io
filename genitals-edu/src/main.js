@@ -27,6 +27,8 @@ const state = {
   selectedStructure: 0,
   highlightOrigin: 0,
   showLabels: false,
+  panelHidden: false,
+  uiHidden: false,
   clinicalId: null,
   clinicalVariant: null,
   animMode: null        // null | 'sex' | 'stage' | 'arousal'
@@ -79,6 +81,24 @@ function applyTheme() {
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) metaTheme.content = state.theme === 'dark' ? '#0b0f17' : '#e7edf5';
   document.getElementById('btn-theme-toggle')?.setAttribute('aria-pressed', String(state.theme === 'light'));
+}
+
+function applyUiVisibility() {
+  document.documentElement.dataset.panelHidden = String(state.panelHidden);
+  document.documentElement.dataset.uiHidden = String(state.uiHidden);
+
+  const panelBtn = document.getElementById('btn-panel-toggle');
+  if (panelBtn) panelBtn.setAttribute('aria-pressed', String(state.panelHidden));
+
+  const uiBtn = document.getElementById('btn-ui-toggle');
+  if (uiBtn) uiBtn.setAttribute('aria-pressed', String(state.uiHidden));
+
+  const restoreBtn = document.getElementById('btn-ui-restore');
+  if (restoreBtn) restoreBtn.hidden = !state.uiHidden;
+
+  if (renderer) {
+    requestAnimationFrame(() => renderer.resize());
+  }
 }
 
 function rebuildGeometry() {
@@ -259,6 +279,10 @@ const actions = {
         this.focusStructure(id);
       }
       if (switchTab && tabController) {
+        if (state.panelHidden && !state.uiHidden) {
+          state.panelHidden = false;
+          applyUiVisibility();
+        }
         tabController.switchToPanel('panel-inspector');
       }
       announce(state.lang === 'vi' ? s.vi : s.en);
@@ -389,11 +413,14 @@ function applyUrlParams() {
     if ([0, 1, 2].includes(tone)) state.phototype = tone;
   }
   if (params.get('pins') === '1') state.showLabels = true;
+  if (params.get('panel') === '0') state.panelHidden = true;
+  if (params.get('ui') === '0') state.uiHidden = true;
 }
 
 function init() {
   applyUrlParams();
   applyTheme();
+  applyUiVisibility();
   applyStaticI18n();
   tabController = setupAccessibleTabs();
 
@@ -488,6 +515,24 @@ function init() {
     inspectorView._rebuildPins(state);
   });
 
+  document.getElementById('btn-panel-toggle').addEventListener('click', () => {
+    state.panelHidden = !state.panelHidden;
+    applyUiVisibility();
+  });
+
+  document.getElementById('btn-ui-toggle').addEventListener('click', () => {
+    state.uiHidden = !state.uiHidden;
+    applyUiVisibility();
+    announce(t(state.lang, state.uiHidden ? 'uiHiddenAnnounce' : 'uiShownAnnounce'));
+  });
+
+  document.getElementById('btn-ui-restore').addEventListener('click', () => {
+    state.uiHidden = false;
+    applyUiVisibility();
+    announce(t(state.lang, 'uiShownAnnounce'));
+    document.getElementById('btn-ui-toggle')?.focus();
+  });
+
   document.getElementById('btn-theme-toggle').addEventListener('click', () => {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';
     localStorage.setItem('morphogen-theme', state.theme);
@@ -565,6 +610,19 @@ function init() {
       inspectorView._rebuildPins(state);
     } else if (e.key === 'r' || e.key === 'R') {
       renderer.setCameraPreset('anterior');
+    } else if (e.key === 'p' || e.key === 'P') {
+      if (!state.uiHidden) {
+        state.panelHidden = !state.panelHidden;
+        applyUiVisibility();
+      }
+    } else if (e.key === 'h' || e.key === 'H') {
+      state.uiHidden = !state.uiHidden;
+      applyUiVisibility();
+      announce(t(state.lang, state.uiHidden ? 'uiHiddenAnnounce' : 'uiShownAnnounce'));
+    } else if (e.key === 'Escape' && state.uiHidden) {
+      state.uiHidden = false;
+      applyUiVisibility();
+      announce(t(state.lang, 'uiShownAnnounce'));
     }
   });
 

@@ -266,7 +266,12 @@ export class AtlasRenderer {
     ];
 
     const aspect = this.canvas.width / Math.max(1, this.canvas.height);
-    const proj = mat4Perspective(40 * Math.PI / 180, aspect, 0.3, 120.0);
+    // Automatically preserve horizontal framing on tall portrait phones/PWAs so anatomy never clips left/right
+    const baseHalfTan = Math.tan(20 * Math.PI / 180);
+    const fovy = aspect < 0.85
+      ? 2.0 * Math.atan(baseHalfTan / Math.max(aspect * 1.18, 0.54))
+      : (40 * Math.PI / 180);
+    const proj = mat4Perspective(fovy, aspect, 0.3, 120.0);
     const view = mat4LookAt(this.cameraPos, c.target, [0, 1, 0]);
     this.viewProj = mat4Multiply(proj, view);
   }
