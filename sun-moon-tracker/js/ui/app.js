@@ -20,6 +20,45 @@ export function isAndroidPlatform(userAgentString = null) {
     return /android/i.test(ua);
 }
 
+export const TIMELAPSE_SPEEDS = [1, 2, 4];
+
+/**
+ * Parses an "HH:MM" formatted local time string to minute-of-day [0..1439],
+ * returning null for invalid or "--:--" polar day/night markers.
+ */
+export function parseTimeToMinutes(hhmm) {
+    if (typeof hhmm !== 'string') return null;
+    const match = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+    if (!match) return null;
+    const h = parseInt(match[1], 10);
+    const m = parseInt(match[2], 10);
+    if (h < 0 || h > 23 || m < 0 || m > 59) return null;
+    return h * 60 + m;
+}
+
+/**
+ * Builds photographer quick-jump presets from daily SolarTimes.
+ * Parity with Flutter TimelineScrubber (Sunrise, Noon, Golden, Sunset, Dark).
+ */
+export function buildTimelinePresets(solarTimes, tFn = (k, fb) => fb) {
+    if (!solarTimes) return [];
+    const candidates = [
+        { id: 'sunrise', icon: '🌅', label: tFn('presetSunrise', 'Sunrise'), time: solarTimes.sunrise },
+        { id: 'noon', icon: '☀️', label: tFn('presetNoon', 'Noon'), time: solarTimes.solarNoon },
+        { id: 'golden', icon: '✨', label: tFn('presetGolden', 'Golden'), time: solarTimes.goldenHourEvening?.valid ? solarTimes.goldenHourEvening.start : null },
+        { id: 'sunset', icon: '🌇', label: tFn('presetSunset', 'Sunset'), time: solarTimes.sunset },
+        { id: 'dark', icon: '🌌', label: tFn('presetDark', 'Dark'), time: solarTimes.astroDusk !== '--:--' ? solarTimes.astroDusk : solarTimes.nauticalDusk },
+    ];
+    const presets = [];
+    for (const c of candidates) {
+        const minute = parseTimeToMinutes(c.time);
+        if (minute !== null) {
+            presets.push({ id: c.id, icon: c.icon, label: c.label, time: c.time, minute });
+        }
+    }
+    return presets;
+}
+
 export class App {
     constructor() {
         // Current state
@@ -29,6 +68,15 @@ export class App {
         this.isLiveTime = true;
         this.isPlayingTimelapse = false;
         this.timelapseInterval = null;
+        this.timelapseSpeedIndex = 0; // 0 -> 1x (5m), 1 -> 2x (10m), 2 -> 4x (20m)
+        this._timelinePresets = [];
+        this._activePresetId = null;
+
+        // Lazy tab rendering & DOM diff cache
+        this._lastCalcKey = null;
+        this._ephemTabRenderedKey = null;
+        this._fieldKitRenderedKey = null;
+        this._textCache = new Map();
 
         // Location (Default: Hanoi, Vietnam; can auto-detect GPS or select presets)
         this.location = {
@@ -67,7 +115,7 @@ export class App {
         this.featureGate = new FeatureGate();
 
         // Dial Canvas (legacy)
-        this.dialCanvas = document.getElementById('solar-dial-canvas');
+        this.dialCanvas = typeof document !== 'undefined' ? document.getElementById('solar-dial-canvas') : null;
         this.dialCtx = this.dialCanvas ? this.dialCanvas.getContext('2d') : null;
 
         // Render-loop & off-screen background throttling state
@@ -341,6 +389,12 @@ export class App {
             btnPlay.addEventListener('click', () => this.toggleTimelapse());
         }
 
+        // Timelapse Speed Cycle button (1x / 2x / 4x)
+        const btnSpeed = document.getElementById('btn-timelapse-speed');
+        if (btnSpeed) {
+            btnSpeed.addEventListener('click', () => this.cycleTimelapseSpeed());
+        }
+
         // Reset to "Now" button
         document.getElementById('btn-reset-now')?.addEventListener('click', () => {
             const now = new Date();
@@ -552,8 +606,9 @@ export class App {
             langSelect.value = this.i18n.locale;
             langSelect.addEventListener('change', async (e) => {
                 await this.i18n.setLocale(e.target.value);
-                this.updateFieldKitCalculations();
-                this.renderMeteorShowers();
+                this._ephemTabRenderedKey = null;
+                this._fieldKitRenderedKey = null;
+                this._textCache.clear();
                 this.recalculateDailyEphemeris();
                 this.updateCurrentCalculations();
                 if (this.compass3D) this.compass3D.draw();
@@ -708,11 +763,9 @@ export class App {
             if (this.compass3D) this.compass3D.resize();
             this.drawSolarDial();
         } else if (targetId === 'tab-ephem' || targetId === 'tab-ephemeris') {
-            this.renderMeteorShowers();
-            this.renderComets();
-            this.renderStellars();
+            this._flushEphemTabIfDirty();
         } else if (targetId === 'tab-fieldkit') {
-            this.updateFieldKitCalculations();
+            this._flushFieldKitIfDirty();
         }
     }
 
@@ -975,19 +1028,131 @@ export class App {
             });
         }
 
-        // Update UI summary cards
+        // Update daily UI & photographer quick-jump presets (lazy-defer hidden tabs)
         this.renderEphemerisCards();
-        this.drawSolarDial();
+        this.renderQuickJumpPresets();
+        this._ephemTabRenderedKey = null;
+        this._fieldKitRenderedKey = null;
+
+        if (this._activeTabId === 'tab-dial') {
+            this.drawSolarDial();
+        } else if (this._activeTabId === 'tab-ephem' || this._activeTabId === 'tab-ephemeris') {
+            this._flushEphemTabIfDirty();
+        } else if (this._activeTabId === 'tab-fieldkit') {
+            this._flushFieldKitIfDirty();
+        }
+    }
+
+    _setTextCached(id, value) {
+        if (this._textCache.get(id) === value) return;
+        const el = typeof document !== 'undefined' ? document.getElementById(id) : null;
+        if (el) {
+            el.textContent = value;
+            this._textCache.set(id, value);
+        }
+    }
+
+    _currentTimeKey() {
+        const y = this.selectedDate.getFullYear();
+        const m = this.selectedDate.getMonth() + 1;
+        const d = this.selectedDate.getDate();
+        return `${y}-${m}-${d}|${this.location.lat.toFixed(4)}|${this.location.lon.toFixed(4)}|${this.location.utcOffset}|${this.currentMinuteOfDay}`;
+    }
+
+    _currentLocationKey() {
+        return `${this.location.lat.toFixed(4)}|${this.location.lon.toFixed(4)}|${this.i18n?.locale || 'en'}`;
+    }
+
+    _flushEphemTabIfDirty() {
+        const key = this._currentTimeKey();
+        if (this._ephemTabRenderedKey === key) return;
+        if (this.moonPhase) {
+            this.renderMoonCanvas(this.moonPhase);
+        }
         this.renderMeteorShowers();
         this.renderComets();
         this.renderStellars();
+        this._ephemTabRenderedKey = key;
+    }
+
+    _flushFieldKitIfDirty() {
+        const key = this._currentLocationKey();
+        if (this._fieldKitRenderedKey === key) return;
         this.updateFieldKitCalculations();
+        this._fieldKitRenderedKey = key;
+    }
+
+    renderQuickJumpPresets() {
+        const tFn = (k, fb) => {
+            if (!this.i18n) return fb;
+            const res = this.i18n.t(k);
+            return (res && res !== k) ? res : fb;
+        };
+        this._timelinePresets = buildTimelinePresets(this.solarTimes, tFn);
+        this._activePresetId = null;
+
+        const container = typeof document !== 'undefined' ? document.getElementById('quick-jump-presets') : null;
+        if (!container) return;
+
+        container.innerHTML = '';
+        for (const preset of this._timelinePresets) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-chip';
+            btn.dataset.presetId = preset.id;
+            btn.dataset.presetMinute = String(preset.minute);
+            btn.title = `${preset.label} (${preset.time})`;
+            btn.textContent = `${preset.icon} ${preset.label} ${preset.time}`;
+            btn.addEventListener('click', () => {
+                this.isLiveTime = false;
+                this.updateTimeScrubber(preset.minute, false);
+            });
+            container.appendChild(btn);
+        }
+        this.updateActivePresetHighlight();
+    }
+
+    updateActivePresetHighlight() {
+        let matchedId = null;
+        let bestDist = 13; // ±12 minute proximity threshold
+        for (const p of this._timelinePresets) {
+            const d = Math.abs(this.currentMinuteOfDay - p.minute);
+            const circDist = Math.min(d, 1440 - d);
+            if (circDist < bestDist) {
+                bestDist = circDist;
+                matchedId = p.id;
+            }
+        }
+        if (matchedId === this._activePresetId) return;
+        this._activePresetId = matchedId;
+
+        const container = typeof document !== 'undefined' ? document.getElementById('quick-jump-presets') : null;
+        if (!container) return;
+        container.querySelectorAll('.btn-chip').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.presetId === matchedId);
+        });
+    }
+
+    cycleTimelapseSpeed() {
+        this.timelapseSpeedIndex = (this.timelapseSpeedIndex + 1) % TIMELAPSE_SPEEDS.length;
+        const speed = TIMELAPSE_SPEEDS[this.timelapseSpeedIndex];
+        this._setTextCached('btn-timelapse-speed', `${speed}x`);
+        return speed;
+    }
+
+    getTimelapseStepMinutes() {
+        return 5 * TIMELAPSE_SPEEDS[this.timelapseSpeedIndex];
     }
 
     updateTimeScrubber(minuteOfDay, userInitiated = true) {
-        this.currentMinuteOfDay = Math.max(0, Math.min(1439, minuteOfDay));
+        const clamped = Math.max(0, Math.min(1439, Math.round(minuteOfDay)));
+        // Deduplicate identical-minute slider drag events to avoid redundant WASM/DOM work
+        if (userInitiated && clamped === this.currentMinuteOfDay && this._lastCalcKey === this._currentTimeKey()) {
+            return;
+        }
+        this.currentMinuteOfDay = clamped;
 
-        const timeSlider = document.getElementById('time-slider');
+        const timeSlider = typeof document !== 'undefined' ? document.getElementById('time-slider') : null;
         if (timeSlider && !userInitiated) {
             timeSlider.value = this.currentMinuteOfDay;
         }
@@ -996,11 +1161,7 @@ export class App {
         const mins = this.currentMinuteOfDay % 60;
         const timeStr = `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 
-        const readout = document.getElementById('scrubber-time-readout');
-        if (readout) {
-            readout.textContent = timeStr + (this.isLiveTime ? " (LIVE)" : "");
-        }
-
+        this._setTextCached('scrubber-time-readout', timeStr + (this.isLiveTime ? ' (LIVE)' : ''));
         this.updateCurrentCalculations();
     }
 
@@ -1014,6 +1175,7 @@ export class App {
         const lat = this.location.lat;
         const lon = this.location.lon;
 
+        this._lastCalcKey = this._currentTimeKey();
         const jd = AstronomyEngine.calculateJulianDate(y, m, d, hours, mins, 0, offset);
 
         const sunPos = AstronomyEngine.calculateSunPosition(jd, lat, lon);
@@ -1032,11 +1194,11 @@ export class App {
             this.arView.currentTimeStr = timeStr;
         }
 
-        // Update HUD Quick Readouts
-        document.getElementById('hud-sun-az')?.replaceChildren(document.createTextNode(`${Math.round(sunPos.azimuth)}°`));
-        document.getElementById('hud-sun-alt')?.replaceChildren(document.createTextNode(`${Math.round(sunPos.altitude)}°`));
-        document.getElementById('hud-moon-az')?.replaceChildren(document.createTextNode(`${Math.round(moonPos.azimuth)}°`));
-        document.getElementById('hud-moon-alt')?.replaceChildren(document.createTextNode(`${Math.round(moonPos.altitude)}°`));
+        // Diff-checked HUD Quick Readouts (zero redundant DOM mutations)
+        this._setTextCached('hud-sun-az', `${Math.round(sunPos.azimuth)}°`);
+        this._setTextCached('hud-sun-alt', `${Math.round(sunPos.altitude)}°`);
+        this._setTextCached('hud-moon-az', `${Math.round(moonPos.azimuth)}°`);
+        this._setTextCached('hud-moon-alt', `${Math.round(moonPos.altitude)}°`);
 
         // Update 3D Compass data and status cards
         if (this.compass3D) {
@@ -1049,39 +1211,36 @@ export class App {
             });
 
             const sunStatusEl = document.getElementById('compass-sun-status');
-            const sunValEl = document.getElementById('compass-sun-val');
             const moonStatusEl = document.getElementById('compass-moon-status');
-            const moonValEl = document.getElementById('compass-moon-val');
 
             if (sunStatusEl) {
-                sunStatusEl.textContent = sunPos.isAboveHorizon ? this.i18n.t('aboveHorizon') : this.i18n.t('belowHorizon');
+                const sunStatusText = sunPos.isAboveHorizon ? this.i18n.t('aboveHorizon') : this.i18n.t('belowHorizon');
+                this._setTextCached('compass-sun-status', sunStatusText);
                 sunStatusEl.className = `status-dot-pill ${sunPos.isAboveHorizon ? 'active' : 'inactive'}`;
             }
-            if (sunValEl) {
-                sunValEl.textContent = `${Math.round(sunPos.azimuth)}° Az / ${Math.round(sunPos.altitude)}° Alt`;
-            }
+            this._setTextCached('compass-sun-val', `${Math.round(sunPos.azimuth)}° Az / ${Math.round(sunPos.altitude)}° Alt`);
             if (moonStatusEl) {
-                moonStatusEl.textContent = moonPos.isAboveHorizon ? this.i18n.t('aboveHorizon') : this.i18n.t('belowHorizon');
+                const moonStatusText = moonPos.isAboveHorizon ? this.i18n.t('aboveHorizon') : this.i18n.t('belowHorizon');
+                this._setTextCached('compass-moon-status', moonStatusText);
                 moonStatusEl.className = `status-dot-pill ${moonPos.isAboveHorizon ? 'active' : 'inactive'}`;
             }
-            if (moonValEl) {
-                moonValEl.textContent = `${Math.round(moonPos.azimuth)}° Az / ${Math.round(moonPos.altitude)}° Alt`;
-            }
+            this._setTextCached('compass-moon-val', `${Math.round(moonPos.azimuth)}° Az / ${Math.round(moonPos.altitude)}° Alt`);
         }
 
-        // Photography guidance tip (localized)
+        // Photography guidance tip (localized, diff-checked)
         const tip = this.getPhotographyTipI18n(sunPos.altitude, moonPhase.illuminationFraction, moonPos.isAboveHorizon);
-        const tipTitle = document.getElementById('photo-tip-title');
-        const tipDesc = document.getElementById('photo-tip-desc');
-        if (tipTitle) tipTitle.textContent = tip.title;
-        if (tipDesc) tipDesc.textContent = tip.desc;
+        this._setTextCached('photo-tip-title', tip.title);
+        this._setTextCached('photo-tip-desc', tip.desc);
 
-        // Render Moon Phase visualizer on Card
-        this.renderMoonCanvas(moonPhase);
-        this.drawSolarDial();
-        this.renderMeteorShowers();
-        this.renderComets();
-        this.renderStellars();
+        // Update active quick-jump chip highlight
+        this.updateActivePresetHighlight();
+
+        // Lazy tab rendering: only rebuild hidden Ephemeris tab DOM cards or legacy 2D dial when visible
+        if (this._activeTabId === 'tab-ephem' || this._activeTabId === 'tab-ephemeris') {
+            this._flushEphemTabIfDirty();
+        } else if (this._activeTabId === 'tab-dial') {
+            this.drawSolarDial();
+        }
 
         // Sync trim UI with live Sun azimuth
         this.updateTrimUI();
@@ -1097,7 +1256,7 @@ export class App {
             this.isLiveTime = false;
             if (btn) btn.innerHTML = `<span>⏸️ ${this.i18n.t('pause24h')}</span>`;
             this.timelapseInterval = setInterval(() => {
-                this.currentMinuteOfDay = (this.currentMinuteOfDay + 10) % 1440;
+                this.currentMinuteOfDay = (this.currentMinuteOfDay + this.getTimelapseStepMinutes()) % 1440;
                 this.updateTimeScrubber(this.currentMinuteOfDay, false);
             }, 80);
         }
@@ -1507,7 +1666,7 @@ export class App {
 
         const h = Math.floor(this.currentMinuteOfDay / 60);
         const m = this.currentMinuteOfDay % 60;
-        const illumFraction = this.moonPhase ? (this.moonPhase.fraction || 0.0) : 0.0;
+        const illumFraction = this.moonPhase ? (this.moonPhase.illuminationFraction ?? 0.0) : 0.0;
 
         const showers = MeteorShowerEngine.calculateAll(
             this.selectedDate,

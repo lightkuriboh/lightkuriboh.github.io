@@ -180,5 +180,10 @@
   "accUnreliable": "Unreliable • Wave ∞",
   "accLow": "Low Accuracy • Wave ∞",
   "accMedium": "Medium Accuracy",
-  "accHigh": "High Accuracy (Calibrated)"
+  "accHigh": "High Accuracy (Calibrated)",
+  "presetSunrise": "Sunrise",
+  "presetNoon": "Noon",
+  "presetGolden": "Golden",
+  "presetSunset": "Sunset",
+  "presetDark": "Dark"
 }

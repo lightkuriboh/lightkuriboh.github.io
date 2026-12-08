@@ -180,5 +180,10 @@
   "accUnreliable": "未校准 • 请挥动 ∞",
   "accLow": "低精度 • 请挥动 ∞",
   "accMedium": "中等精度",
-  "accHigh": "高精度（已校准）"
+  "accHigh": "高精度（已校准）",
+  "presetSunrise": "日出",
+  "presetNoon": "正午",
+  "presetGolden": "黄金时刻",
+  "presetSunset": "日落",
+  "presetDark": "暗夜"
 }

@@ -283,6 +283,24 @@ body {
     margin-top: 4px;
 }
 
+.quick-jump-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.quick-jump-presets .btn-chip {
+    font-variant-numeric: tabular-nums;
+}
+
+#btn-timelapse-speed {
+    font-family: var(--font-mono);
+    padding: 6px 9px;
+    min-width: 38px;
+    justify-content: center;
+}
+
 .control-label {
     font-size: 0.75rem;
     text-transform: uppercase;

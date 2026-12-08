@@ -1,6 +1,9 @@
 /**
  * stellars.js - Bright Photographic & Navigational Stars Catalog & Ephemeris Engine
+ * Delegates Julian Date and equatorial-to-horizontal transforms to cpp_core via AstronomyEngine.
  */
+
+import { AstronomyEngine } from './astronomy.js';
 
 export const BRIGHT_STARS_CATALOG = [
     {
@@ -61,16 +64,7 @@ export const BRIGHT_STARS_CATALOG = [
 
 export class StellarEngine {
     static getJulianDate(year, month, day, hour, minute, utcOffset) {
-        let y = year;
-        let m = month;
-        if (m <= 2) {
-            y -= 1;
-            m += 12;
-        }
-        const a = Math.floor(y / 100);
-        const b = 2 - a + Math.floor(a / 4);
-        const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
-        return jd + (hour + minute / 60.0 - utcOffset) / 24.0;
+        return AstronomyEngine.calculateJulianDate(year, month, day, hour, minute, 0, utcOffset);
     }
 
     static raHoursToDeg(raHours) {
@@ -78,23 +72,7 @@ export class StellarEngine {
     }
 
     static raDecToHorizontal(raDeg, decDeg, jd, latDeg, lonDeg) {
-        const alphaRad = raDeg * Math.PI / 180.0;
-        const deltaRad = decDeg * Math.PI / 180.0;
-        const phiRad = latDeg * Math.PI / 180.0;
-
-        const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0)) % 360.0;
-        const lstRad = (gmst + lonDeg) * Math.PI / 180.0;
-        const hourAngle = lstRad - alphaRad;
-
-        const sinAlt = Math.sin(phiRad) * Math.sin(deltaRad) + Math.cos(phiRad) * Math.cos(deltaRad) * Math.cos(hourAngle);
-        const altDeg = Math.asin(Math.max(-1.0, Math.min(1.0, sinAlt))) * 180.0 / Math.PI;
-
-        const y = -Math.cos(deltaRad) * Math.sin(hourAngle);
-        const x = Math.sin(deltaRad) * Math.cos(phiRad) - Math.cos(deltaRad) * Math.sin(phiRad) * Math.cos(hourAngle);
-        let azDeg = (Math.atan2(y, x) * 180.0 / Math.PI) % 360.0;
-        if (azDeg < 0) azDeg += 360.0;
-
-        return { azimuth: azDeg, altitude: altDeg };
+        return AstronomyEngine.raDecToHorizontal(raDeg, decDeg, jd, latDeg, lonDeg);
     }
 
     static calculateAll(date, hour, minute, utcOffset, lat, lon) {
@@ -102,10 +80,15 @@ export class StellarEngine {
         const month = date.getMonth() + 1;
         const day = date.getDate();
         const jd = this.getJulianDate(year, month, day, hour, minute, utcOffset);
+        const coords = AstronomyEngine.raDecBatchToHorizontal(
+            BRIGHT_STARS_CATALOG.map((s) => ({ raDeg: this.raHoursToDeg(s.raHours), decDeg: s.decDeg })),
+            jd,
+            lat,
+            lon
+        );
 
-        return BRIGHT_STARS_CATALOG.map(star => {
-            const raDeg = this.raHoursToDeg(star.raHours);
-            const horiz = this.raDecToHorizontal(raDeg, star.decDeg, jd, lat, lon);
+        return BRIGHT_STARS_CATALOG.map((star, idx) => {
+            const horiz = coords[idx];
             return {
                 info: star,
                 azimuth: horiz.azimuth,

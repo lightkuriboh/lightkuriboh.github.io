@@ -180,5 +180,10 @@
   "accUnreliable": "未調整 • 8の字に振る",
   "accLow": "低精度 • 8の字に振る",
   "accMedium": "中精度",
-  "accHigh": "高精度（調整済）"
+  "accHigh": "高精度（調整済）",
+  "presetSunrise": "日の出",
+  "presetNoon": "正午",
+  "presetGolden": "ゴールデン",
+  "presetSunset": "日の入",
+  "presetDark": "暗夜"
 }

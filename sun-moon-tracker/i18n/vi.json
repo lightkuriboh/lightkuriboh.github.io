@@ -180,5 +180,10 @@
   "accUnreliable": "Chưa hiệu chuẩn • Vẫy ∞",
   "accLow": "Độ chính xác thấp • Vẫy ∞",
   "accMedium": "Độ chính xác trung bình",
-  "accHigh": "Độ chính xác cao (Đã hiệu chuẩn)"
+  "accHigh": "Độ chính xác cao (Đã hiệu chuẩn)",
+  "presetSunrise": "Bình minh",
+  "presetNoon": "Trưa",
+  "presetGolden": "Giờ vàng",
+  "presetSunset": "Hoàng hôn",
+  "presetDark": "Đêm tối"
 }

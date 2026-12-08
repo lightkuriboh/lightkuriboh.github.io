@@ -1,6 +1,9 @@
 /**
  * Meteor Shower Catalog and Calculation Engine for Web
+ * Delegates Julian Date and equatorial-to-horizontal transforms to cpp_core via AstronomyEngine.
  */
+
+import { AstronomyEngine } from './astronomy.js';
 
 export const MAJOR_METEOR_SHOWERS = [
     {
@@ -175,36 +178,11 @@ export const MAJOR_METEOR_SHOWERS = [
 
 export class MeteorShowerEngine {
     static getJulianDate(year, month, day, hour, minute, utcOffset) {
-        let y = year;
-        let m = month;
-        if (m <= 2) {
-            y -= 1;
-            m += 12;
-        }
-        const a = Math.floor(y / 100);
-        const b = 2 - a + Math.floor(a / 4);
-        const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + day + b - 1524.5;
-        return jd + (hour + minute / 60.0 - utcOffset) / 24.0;
+        return AstronomyEngine.calculateJulianDate(year, month, day, hour, minute, 0, utcOffset);
     }
 
     static raDecToHorizontal(raDeg, decDeg, jd, latDeg, lonDeg) {
-        const alphaRad = raDeg * Math.PI / 180.0;
-        const deltaRad = decDeg * Math.PI / 180.0;
-        const phiRad = latDeg * Math.PI / 180.0;
-
-        const gmst = (280.46061837 + 360.98564736629 * (jd - 2451545.0)) % 360.0;
-        const lstRad = (gmst + lonDeg) * Math.PI / 180.0;
-        const hourAngle = lstRad - alphaRad;
-
-        const sinAlt = Math.sin(phiRad) * Math.sin(deltaRad) + Math.cos(phiRad) * Math.cos(deltaRad) * Math.cos(hourAngle);
-        const altDeg = Math.asin(Math.max(-1.0, Math.min(1.0, sinAlt))) * 180.0 / Math.PI;
-
-        const y = -Math.cos(deltaRad) * Math.sin(hourAngle);
-        const x = Math.sin(deltaRad) * Math.cos(phiRad) - Math.cos(deltaRad) * Math.sin(phiRad) * Math.cos(hourAngle);
-        let azDeg = (Math.atan2(y, x) * 180.0 / Math.PI) % 360.0;
-        if (azDeg < 0) azDeg += 360.0;
-
-        return { azimuth: azDeg, altitude: altDeg };
+        return AstronomyEngine.raDecToHorizontal(raDeg, decDeg, jd, latDeg, lonDeg);
     }
 
     static isDateInWindow(month, day, startMonth, startDay, endMonth, endDay) {
@@ -231,19 +209,27 @@ export class MeteorShowerEngine {
         const day = date.getDate();
         const jd = this.getJulianDate(year, month, day, hour, minute, utcOffset);
 
-        return MAJOR_METEOR_SHOWERS.map(shower => {
-            const horiz = this.raDecToHorizontal(shower.radiantRaDeg, shower.radiantDecDeg, jd, lat, lon);
+        const coords = AstronomyEngine.raDecBatchToHorizontal(
+            MAJOR_METEOR_SHOWERS.map((s) => ({ raDeg: s.radiantRaDeg, decDeg: s.radiantDecDeg })),
+            jd,
+            lat,
+            lon
+        );
+
+        const curDate = new Date(year, month - 1, day);
+        const moonDarknessFactor = 1.0 - (Math.max(0, Math.min(1, moonIlluminationFraction)) * 0.8);
+
+        return MAJOR_METEOR_SHOWERS.map((shower, idx) => {
+            const horiz = coords[idx];
             const isAbove = horiz.altitude > 0;
             const isActive = this.isDateInWindow(month, day, shower.activeStartMonth, shower.activeStartDay, shower.activeEndMonth, shower.activeEndDay);
             const peakDate = new Date(year, shower.peakMonth - 1, shower.peakDay);
-            const curDate = new Date(year, month - 1, day);
             const daysDiff = Math.abs(Math.round((curDate - peakDate) / 86400000));
             const isPeak = daysDiff <= 1;
 
             let visibleRate = 0;
             if (isAbove && isActive) {
                 const altRad = horiz.altitude * Math.PI / 180.0;
-                const moonDarknessFactor = 1.0 - (Math.max(0, Math.min(1, moonIlluminationFraction)) * 0.8);
                 visibleRate = shower.peakZhr * Math.sin(altRad) * moonDarknessFactor;
                 if (!isPeak) {
                     visibleRate *= 0.35;

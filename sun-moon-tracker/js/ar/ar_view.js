@@ -23,6 +23,8 @@ export class ARView {
         this._cameraZoomMax = 4.0;
         this._cameraTrack = null;
         this._skyGrad = null;
+        this._groundGrad = null;
+        this._lastGroundHorizonY = NaN;
         this._activePointers = new Map();
         this._pinchStartDist = 0;
         this._pinchStartZoom = 1.0;
@@ -249,6 +251,8 @@ export class ARView {
         if (this.ctx) {
             this.ctx.setTransform(1, 0, 0, 1, 0, 0);
             this.ctx.scale(dpr, dpr);
+            this._groundGrad = null;
+            this._lastGroundHorizonY = NaN;
             if (typeof this.ctx.createLinearGradient === 'function') {
                 const grad = this.ctx.createLinearGradient(0, 0, 0, this.height);
                 grad.addColorStop(0, '#040711');
@@ -369,13 +373,13 @@ export class ARView {
      * @param {number} altitude - Altitude above horizon degrees (-90 to +90)
      * @returns {{ visible: boolean, x: number, y: number, z: number }}
      */
-    projectToScreen(azimuth, altitude) {
+    projectToScreen(azimuth, altitude, invQ = null, f_px = null) {
         // 1. Convert celestial coordinates to 3D unit vector in ENU coordinates
         const vENU = enuVectorFromAzAlt(azimuth, altitude);
 
         // 2. Rotate into Camera coordinate frame using the inverse camera quaternion
-        const invQ = this.fusion.getInverseQuaternion();
-        const vCam = quatRotate(invQ, vENU);
+        const q = invQ || this.fusion.getInverseQuaternion();
+        const vCam = quatRotate(q, vENU);
 
         // 3. Camera coordinates (OpenCV pinhole convention):
         // X points right, Y points down, Z points forward (optical axis).
@@ -384,12 +388,12 @@ export class ARView {
             return { visible: false, x: 0, y: 0, z: vCam[2] };
         }
 
-        const f_px = this.getFocalLengthPixels();
+        const focal = (f_px !== null) ? f_px : this.getFocalLengthPixels();
         const cx = this.width * 0.5;
         const cy = this.height * 0.5;
 
-        const screenX = cx + f_px * (vCam[0] / vCam[2]);
-        const screenY = cy + f_px * (vCam[1] / vCam[2]);
+        const screenX = cx + focal * (vCam[0] / vCam[2]);
+        const screenY = cy + focal * (vCam[1] / vCam[2]);
 
         // Boundary margin for smooth line transitions and pill labels
         const margin = 160;
@@ -439,41 +443,58 @@ export class ARView {
 
     /**
      * Rotates a cached ENU Vec3 ({x,y,z}) into camera space using invQ,
-     * and strokes a 3D near-plane-clipped polyline with zero per-frame trig.
+     * and strokes a 3D near-plane-clipped polyline with zero per-frame trig
+     * and zero temporary array allocations (inline scalar Rodrigues rotation).
      */
     _traceClippedCurve(ctx, enuPoints, invQ, f_px, cx, cy) {
         const nearZ = 0.02;
         const maxJump = Math.max(this.width, this.height) * 1.4;
-        let prevCam = null;
+        const maxJumpSq = maxJump * maxJump;
+        const margin = 240;
+        const qx = invQ[0], qy = invQ[1], qz = invQ[2], qw = invQ[3];
+
+        let hasPrev = false;
+        let prevCamX = 0, prevCamY = 0, prevCamZ = 0;
         let prevDrawn = false;
         let prevSx = 0;
         let prevSy = 0;
 
         for (let i = 0; i < enuPoints.length; ++i) {
             const p = enuPoints[i];
-            const vCam = quatRotate(invQ, [p.x, p.y, p.z]);
+            const vx = p.x, vy = p.y, vz = p.z;
+            const rcx = qy * vz - qz * vy + qw * vx;
+            const rcy = qz * vx - qx * vz + qw * vy;
+            const rcz = qx * vy - qy * vx + qw * vz;
+            const camX = vx + 2.0 * (qy * rcz - qz * rcy);
+            const camY = vy + 2.0 * (qz * rcx - qx * rcz);
+            const camZ = vz + 2.0 * (qx * rcy - qy * rcx);
 
-            if (prevCam !== null) {
-                const z1 = prevCam[2];
-                const z2 = vCam[2];
+            if (hasPrev) {
+                const z1 = prevCamZ;
+                const z2 = camZ;
                 if (z1 >= nearZ || z2 >= nearZ) {
-                    let c1 = prevCam;
-                    let c2 = vCam;
+                    let c1x = prevCamX, c1y = prevCamY, c1z = z1;
+                    let c2x = camX, c2y = camY, c2z = z2;
                     if (z1 < nearZ) {
                         const t = (nearZ - z1) / (z2 - z1);
-                        c1 = [prevCam[0] + t * (vCam[0] - prevCam[0]), prevCam[1] + t * (vCam[1] - prevCam[1]), nearZ];
+                        c1x = prevCamX + t * (camX - prevCamX);
+                        c1y = prevCamY + t * (camY - prevCamY);
+                        c1z = nearZ;
                         prevDrawn = false;
                     } else if (z2 < nearZ) {
                         const t = (nearZ - z1) / (z2 - z1);
-                        c2 = [prevCam[0] + t * (vCam[0] - prevCam[0]), prevCam[1] + t * (vCam[1] - prevCam[1]), nearZ];
+                        c2x = prevCamX + t * (camX - prevCamX);
+                        c2y = prevCamY + t * (camY - prevCamY);
+                        c2z = nearZ;
                     }
 
-                    const x1 = cx + f_px * (c1[0] / c1[2]);
-                    const y1 = cy + f_px * (c1[1] / c1[2]);
-                    const x2 = cx + f_px * (c2[0] / c2[2]);
-                    const y2 = cy + f_px * (c2[1] / c2[2]);
+                    const invZ1 = f_px / c1z;
+                    const invZ2 = f_px / c2z;
+                    const x1 = cx + c1x * invZ1;
+                    const y1 = cy + c1y * invZ1;
+                    const x2 = cx + c2x * invZ2;
+                    const y2 = cy + c2y * invZ2;
 
-                    const margin = 240;
                     const inBounds = !(
                         (x1 < -margin && x2 < -margin) ||
                         (x1 > this.width + margin && x2 > this.width + margin) ||
@@ -481,8 +502,12 @@ export class ARView {
                         (y1 > this.height + margin && y2 > this.height + margin)
                     );
 
-                    if (inBounds && Math.hypot(x2 - x1, y2 - y1) < maxJump) {
-                        if (!prevDrawn || Math.hypot(x1 - prevSx, y1 - prevSy) > 2.0) {
+                    const dx = x2 - x1;
+                    const dy = y2 - y1;
+                    if (inBounds && (dx * dx + dy * dy) < maxJumpSq) {
+                        const jx = x1 - prevSx;
+                        const jy = y1 - prevSy;
+                        if (!prevDrawn || (jx * jx + jy * jy) > 4.0) {
                             ctx.moveTo(x1, y1);
                         }
                         ctx.lineTo(x2, y2);
@@ -496,7 +521,10 @@ export class ARView {
                     prevDrawn = false;
                 }
             }
-            prevCam = vCam;
+            prevCamX = camX;
+            prevCamY = camY;
+            prevCamZ = camZ;
+            hasPrev = true;
         }
     }
 
@@ -508,6 +536,10 @@ export class ARView {
         const ctx = this.ctx;
         ctx.clearRect(0, 0, this.width, this.height);
 
+        // Hoist per-frame camera inverse quaternion & optical focal length once
+        const invQ = this.fusion.getInverseQuaternion();
+        const f_px = this.getFocalLengthPixels();
+
         // 1. Background video stream or virtual sky dome
         if (this.cameraActive && this.video) {
             // Auto-unpause watchdog: iOS Safari can silently pause the video element when
@@ -518,36 +550,36 @@ export class ARView {
             if (this.video.readyState >= 2) {
                 this.drawVideoFrame();
             } else {
-                this.drawSimulatedSky();
+                this.drawSimulatedSky(invQ, f_px);
             }
         } else {
-            this.drawSimulatedSky();
+            this.drawSimulatedSky(invQ, f_px);
         }
 
         // 2. Grid, Horizon, and Cardinal tape
         if (this.showGrid) {
-            this.drawHorizonAndPitchLadder();
-            this.drawCompassTape();
+            this.drawHorizonAndPitchLadder(invQ, f_px);
+            this.drawCompassTape(f_px);
         }
 
         // 3. Trajectories (cached SkySphere ENU splines)
         if (this.showSunPath && this.skySphere.sunCurve.length > 0) {
-            this.drawTrajectory(this.skySphere.sunCurve, this.skySphere.sunHourlyMarkers, '#ffb703', 'rgba(251, 133, 0, 0.4)', 'sun');
+            this.drawTrajectory(this.skySphere.sunCurve, this.skySphere.sunHourlyMarkers, '#ffb703', 'rgba(251, 133, 0, 0.4)', 'sun', invQ, f_px);
         }
 
         if (this.showMoonPath && this.skySphere.moonCurve.length > 0) {
-            this.drawTrajectory(this.skySphere.moonCurve, this.skySphere.moonHourlyMarkers, '#38bdf8', 'rgba(129, 140, 248, 0.4)', 'moon');
+            this.drawTrajectory(this.skySphere.moonCurve, this.skySphere.moonHourlyMarkers, '#38bdf8', 'rgba(129, 140, 248, 0.4)', 'moon', invQ, f_px);
         }
 
         // 4. Current Sun and Moon discs + off-screen directional pointers
         if (this.showSunPath && this.sunPosition) {
-            this.drawSun(this.sunPosition);
-            this.drawOffscreenPointer(this.sunPosition, '#ffb703', 'Sun', '☀️');
+            this.drawSun(this.sunPosition, invQ, f_px);
+            this.drawOffscreenPointer(this.sunPosition, '#ffb703', 'Sun', '☀️', invQ, f_px);
         }
 
         if (this.showMoonPath && this.moonPosition && this.moonPhase) {
-            this.drawMoon(this.moonPosition, this.moonPhase);
-            this.drawOffscreenPointer(this.moonPosition, '#38bdf8', 'Moon', '🌙');
+            this.drawMoon(this.moonPosition, this.moonPhase, invQ, f_px);
+            this.drawOffscreenPointer(this.moonPosition, '#38bdf8', 'Moon', '🌙', invQ, f_px);
         }
 
         // 5. Center optical reticle removed per user requirement (unobstructed sky viewport)
@@ -558,9 +590,9 @@ export class ARView {
         }
     }
 
-    drawSimulatedSky() {
+    drawSimulatedSky(invQ = null, f_px = null) {
         const ctx = this.ctx;
-        const horizonProj = this.projectToScreen(this.heading, 0);
+        const horizonProj = this.projectToScreen(this.heading, 0, invQ, f_px);
         const horizonY = horizonProj.visible ? horizonProj.y : (this.height * 0.5);
 
         if (!this._skyGrad) {
@@ -574,22 +606,27 @@ export class ARView {
         ctx.fillStyle = this._skyGrad;
         ctx.fillRect(0, 0, this.width, this.height);
 
-        // Ground shading below horizon
+        // Ground shading below horizon (cached gradient when horizonY barely shifts)
         if (horizonY < this.height) {
-            const groundGrad = ctx.createLinearGradient(0, Math.max(0, horizonY), 0, this.height);
-            groundGrad.addColorStop(0, 'rgba(15, 23, 42, 0.7)');
-            groundGrad.addColorStop(1, 'rgba(5, 8, 16, 0.95)');
-            ctx.fillStyle = groundGrad;
-            ctx.fillRect(0, Math.max(0, horizonY), this.width, this.height - Math.max(0, horizonY));
+            const topY = Math.max(0, horizonY);
+            if (!this._groundGrad || Math.abs(topY - this._lastGroundHorizonY) > 1.5) {
+                const groundGrad = ctx.createLinearGradient(0, topY, 0, this.height);
+                groundGrad.addColorStop(0, 'rgba(15, 23, 42, 0.7)');
+                groundGrad.addColorStop(1, 'rgba(5, 8, 16, 0.95)');
+                this._groundGrad = groundGrad;
+                this._lastGroundHorizonY = topY;
+            }
+            ctx.fillStyle = this._groundGrad;
+            ctx.fillRect(0, topY, this.width, this.height - topY);
         }
     }
 
-    drawHorizonAndPitchLadder() {
+    drawHorizonAndPitchLadder(invQArg = null, fPxArg = null) {
         const ctx = this.ctx;
         ctx.save();
 
-        const invQ = this.fusion.getInverseQuaternion();
-        const f_px = this.getFocalLengthPixels();
+        const invQ = invQArg || this.fusion.getInverseQuaternion();
+        const f_px = (fPxArg !== null) ? fPxArg : this.getFocalLengthPixels();
         const cx = this.width * 0.5;
         const cy = this.height * 0.5;
 
@@ -602,7 +639,7 @@ export class ARView {
         ctx.stroke();
 
         const labelAz = (this.heading - 30.0 + 3600.0) % 360.0;
-        const hLabelPt = this.projectToScreen(labelAz, 0);
+        const hLabelPt = this.projectToScreen(labelAz, 0, invQ, f_px);
         if (hLabelPt.visible) {
             ctx.fillStyle = 'rgba(56, 189, 248, 0.95)';
             ctx.font = '600 11px system-ui, -apple-system, sans-serif';
@@ -621,7 +658,7 @@ export class ARView {
             ctx.stroke();
 
             if (Math.abs(p) <= 60) {
-                const labelPt = this.projectToScreen(labelAz, p);
+                const labelPt = this.projectToScreen(labelAz, p, invQ, f_px);
                 if (labelPt.visible) {
                     ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
                     ctx.font = '500 10px monospace';
@@ -632,7 +669,7 @@ export class ARView {
         ctx.restore();
     }
 
-    drawCompassTape() {
+    drawCompassTape(fPxArg = null) {
         const ctx = this.ctx;
         ctx.save();
 
@@ -648,7 +685,7 @@ export class ARView {
             { label: 'NW', az: 315, major: false },
         ];
 
-        const f_px = this.getFocalLengthPixels();
+        const f_px = (fPxArg !== null) ? fPxArg : this.getFocalLengthPixels();
         const cx = this.width * 0.5;
 
         // Draw ticks every 10 degrees along top compass tape
@@ -709,13 +746,13 @@ export class ARView {
         ctx.restore();
     }
 
-    drawTrajectory(curvePoints, markers, colorMain, colorGlow, type) {
+    drawTrajectory(curvePoints, markers, colorMain, colorGlow, type, invQArg = null, fPxArg = null) {
         if (!curvePoints || curvePoints.length === 0) return;
         const ctx = this.ctx;
         ctx.save();
 
-        const invQ = this.fusion.getInverseQuaternion();
-        const f_px = this.getFocalLengthPixels();
+        const invQ = invQArg || this.fusion.getInverseQuaternion();
+        const f_px = (fPxArg !== null) ? fPxArg : this.getFocalLengthPixels();
         const cx = this.width * 0.5;
         const cy = this.height * 0.5;
 
@@ -734,21 +771,28 @@ export class ARView {
         if (type === 'moon') ctx.setLineDash([6, 5]);
         ctx.stroke();
 
-        // 2. Draw Hourly Time Markers from precomputed ENU vectors (skipping pills colliding with active disc)
+        // 2. Draw Hourly Time Markers from precomputed ENU vectors (zero-alloc scalar rotation)
         if (this.showTimeLabels && markers && markers.length > 0) {
             ctx.setLineDash([]);
             ctx.font = '600 10px monospace';
             ctx.textAlign = 'center';
             const margin = 120;
+            const qx = invQ[0], qy = invQ[1], qz = invQ[2], qw = invQ[3];
             const activeBody = (type === 'sun') ? this.sunPosition : this.moonPosition;
-            const bodyProj = activeBody ? this.projectToScreen(activeBody.azimuth, activeBody.altitude) : null;
+            const bodyProj = activeBody ? this.projectToScreen(activeBody.azimuth, activeBody.altitude, invQ, f_px) : null;
             for (let i = 0; i < markers.length; ++i) {
                 const mk = markers[i];
-                const vCam = quatRotate(invQ, [mk.enu.x, mk.enu.y, mk.enu.z]);
-                if (vCam[2] <= 0.02) continue;
+                const vx = mk.enu.x, vy = mk.enu.y, vz = mk.enu.z;
+                const rcx = qy * vz - qz * vy + qw * vx;
+                const rcy = qz * vx - qx * vz + qw * vy;
+                const rcz = qx * vy - qy * vx + qw * vz;
+                const camX = vx + 2.0 * (qy * rcz - qz * rcy);
+                const camY = vy + 2.0 * (qz * rcx - qx * rcz);
+                const camZ = vz + 2.0 * (qx * rcy - qy * rcx);
+                if (camZ <= 0.02) continue;
 
-                const sx = cx + f_px * (vCam[0] / vCam[2]);
-                const sy = cy + f_px * (vCam[1] / vCam[2]);
+                const sx = cx + f_px * (camX / camZ);
+                const sy = cy + f_px * (camY / camZ);
                 if (sx < -margin || sx > this.width + margin || sy < -margin || sy > this.height + margin) continue;
 
                 // Tick dot
@@ -757,8 +801,10 @@ export class ARView {
                 ctx.fillStyle = mk.isAboveHorizon ? colorMain : 'rgba(255, 255, 255, 0.4)';
                 ctx.fill();
 
-                if (bodyProj && bodyProj.visible && Math.hypot(sx - bodyProj.x, sy - bodyProj.y) < 46) {
-                    continue;
+                if (bodyProj && bodyProj.visible) {
+                    const dx = sx - bodyProj.x;
+                    const dy = sy - bodyProj.y;
+                    if (dx * dx + dy * dy < 2116) continue; // 46^2
                 }
 
                 // Pill label
@@ -783,8 +829,8 @@ export class ARView {
         ctx.restore();
     }
 
-    drawSun(sun) {
-        const proj = this.projectToScreen(sun.azimuth, sun.altitude);
+    drawSun(sun, invQ = null, f_px = null) {
+        const proj = this.projectToScreen(sun.azimuth, sun.altitude, invQ, f_px);
         if (!proj.visible) return;
 
         const ctx = this.ctx;
@@ -848,8 +894,8 @@ export class ARView {
         ctx.restore();
     }
 
-    drawMoon(moon, phase) {
-        const proj = this.projectToScreen(moon.azimuth, moon.altitude);
+    drawMoon(moon, phase, invQ = null, f_px = null) {
+        const proj = this.projectToScreen(moon.azimuth, moon.altitude, invQ, f_px);
         if (!proj.visible) return;
 
         const ctx = this.ctx;
@@ -928,11 +974,11 @@ export class ARView {
      * Draws a screen-border directional pointer + chevron when a celestial body
      * is outside the viewport. Works accurately even when behind the camera (vCam[2] <= 0).
      */
-    drawOffscreenPointer(pos, color, label, icon) {
+    drawOffscreenPointer(pos, color, label, icon, invQArg = null, fPxArg = null) {
         const vENU = enuVectorFromAzAlt(pos.azimuth, pos.altitude);
-        const invQ = this.fusion.getInverseQuaternion();
+        const invQ = invQArg || this.fusion.getInverseQuaternion();
         const vCam = quatRotate(invQ, vENU);
-        const f_px = this.getFocalLengthPixels();
+        const f_px = (fPxArg !== null) ? fPxArg : this.getFocalLengthPixels();
         const cx = this.width * 0.5;
         const cy = this.height * 0.5;
 

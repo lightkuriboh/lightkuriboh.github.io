@@ -1,5 +1,5 @@
 // Stellar Vista PWA Service Worker
-const BUILD_VERSION = 'v2.4-20261011-pwa-fix';
+const BUILD_VERSION = 'v3.0-20261208-wasm-core';
 const CACHE_NAME = `stellar-vista-${BUILD_VERSION}`;
 
 const ASSETS_TO_CACHE = [
@@ -19,6 +19,8 @@ const ASSETS_TO_CACHE = [
   './i18n/vi.json',
   './i18n/zh-CN.json',
   './i18n/zh-TW.json',
+  './wasm/landscape_engine.wasm',
+  './js/engine/wasm_bridge.js',
   './js/engine/astronomy.js',
   './js/engine/declination.js',
   './js/engine/meteor_shower.js',
