@@ -1,16 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="vellum" cx="50%" cy="42%" r="65%">
-      <stop offset="0%" stop-color="#FCF8F0" />
-      <stop offset="100%" stop-color="#E5D6BE" />
+    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#0b0f17"/>
     </radialGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e88a68"/>
+      <stop offset="50%" stop-color="#d95b7a"/>
+      <stop offset="100%" stop-color="#48a8c7"/>
+    </linearGradient>
   </defs>
-  <rect width="512" height="512" rx="108" fill="url(#vellum)" />
-  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#B69F82" stroke-width="6" />
-  <!-- Stylized Homology Divergence Emblem (Week 7 Primordium -> Bilobate XX / XY Morphogenesis) -->
-  <circle cx="256" cy="138" r="38" fill="#D66B54" />
-  <path d="M256 176 C256 238, 168 258, 168 338 C168 382, 204 406, 236 392" fill="none" stroke="#8F2431" stroke-width="26" stroke-linecap="round" />
-  <path d="M256 176 C256 238, 344 264, 344 352 C344 396, 306 418, 276 402" fill="none" stroke="#315482" stroke-width="26" stroke-linecap="round" />
-  <circle cx="174" cy="346" r="30" fill="#5E9B80" />
-  <circle cx="338" cy="358" r="34" fill="#9164AD" />
+  <rect width="512" height="512" rx="108" fill="url(#bg)"/>
+  <circle cx="256" cy="256" r="184" fill="none" stroke="url(#accent)" stroke-width="14" opacity="0.28"/>
+  <path d="M168 158 C210 218, 210 294, 168 354" fill="none" stroke="#e88a68" stroke-width="24" stroke-linecap="round"/>
+  <path d="M344 158 C302 218, 302 294, 344 354" fill="none" stroke="#48a8c7" stroke-width="24" stroke-linecap="round"/>
+  <circle cx="256" cy="144" r="34" fill="#e09145"/>
+  <path d="M256 188 L256 346" stroke="#d95b7a" stroke-width="20" stroke-linecap="round"/>
+  <circle cx="256" cy="368" r="24" fill="#8b62c9"/>
+  <circle cx="204" cy="264" r="18" fill="#48a87a"/>
+  <circle cx="308" cy="278" r="18" fill="#48a87a"/>
 </svg>
