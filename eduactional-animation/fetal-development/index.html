@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>The Genesis of Life — 3D Conception, Embryology & Delivery</title>
+  <meta name="description" content="Explore an interactive 3D scientific visualization of human conception, embryonic morphogenesis, fetal development, and labor & delivery.">
+  <meta name="keywords" content="embryology, 3d conception, ovulation, fertilization, menstruation, blastocyst, zygote, ultrasound, fetal development, labor, delivery">
+  <meta name="theme-color" content="#040712">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Genesis 3D">
+
+  <!-- App Icons & PWA Manifest -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+
+  <!-- Modern Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="./css/main.css">
+  <link rel="stylesheet" href="./css/ui.css">
+  <link rel="stylesheet" href="./css/stage-cards.css">
+
+  <!-- Three.js Import Map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <main id="webgl-viewport-container" role="region" aria-label="3D Embryology Viewport">
+    <div class="ambient-vignette"></div>
+    <!-- Floating 3D Scene Annotations Layer -->
+    <div id="scene-annotations-container" aria-live="polite"></div>
+  </main>
+
+  <!-- Top HUD Bar -->
+  <header class="top-hud">
+    <!-- HUD Left: Brand & Branch Selector -->
+    <div class="hud-left">
+      <div class="brand-badge">
+        <div class="brand-logo-icon" aria-hidden="true">
+          <img src="./icons/icon-192.png" alt="" width="28" height="28">
+        </div>
+        <div class="brand-info">
+          <h1 class="brand-title">Genesis of Life</h1>
+          <span id="brand-subtitle" class="brand-subtitle">Ovulation to Week 7 in 3D</span>
+        </div>
+      </div>
+
+      <!-- Pathway Branch & Advanced Stages Selector -->
+      <nav class="branch-toggle-container" aria-label="Developmental Pathway Selector">
+        <button id="branch-pregnancy-btn" type="button" class="branch-btn pregnancy active" data-branch="pregnancy" title="View Fertilization & Embryonic Growth">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Pregnancy</span>
+        </button>
+        <button id="branch-menstruation-btn" type="button" class="branch-btn menstruation" data-branch="menstruation" title="View What Happens When No Sperm Meets the Egg">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Menstruation</span>
+        </button>
+        <span class="nav-divider" aria-hidden="true"></span>
+        <button id="advanced-stages-toggle" type="button" class="branch-btn advanced" aria-pressed="false" title="Unlock Advanced Fetal Growth (Weeks 12–32) and 3-Stage Labor & Delivery">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>To Delivery</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- HUD Center: Current Stage & Biological Metadata -->
+    <div class="hud-center">
+      <div class="stage-hud-badge">
+        <span id="hud-stage-tag" class="stage-number-tag">STAGE 01</span>
+        <div class="stage-hud-text">
+          <div id="hud-stage-title" class="stage-hud-title">Ovarian Ovulation</div>
+          <div class="stage-hud-meta">
+            <span class="meta-pill"><strong id="hud-day-range">Day 14</strong></span>
+            <span>•</span>
+            <span class="meta-pill highlight"><span id="hud-scale">~120 µm (Cellular)</span></span>
+          </div>
+        </div>
+        
+        <!-- Beating Heart Indicator (Visible in Weeks 4-7) -->
+        <div id="hud-heartbeat-badge" class="heartbeat-badge" title="Active Fetal Heartbeat">
+          <svg class="heartbeat-icon" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span id="heartbeat-bpm-text">105 BPM</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- HUD Right: Labels, Hide UI, Audio, Fullscreen & Help -->
+    <div class="hud-right">
+      <!-- Toggle 3D Floating Labels -->
+      <button id="pins-toggle-btn" type="button" class="hud-btn active" title="Toggle 3D Labels" aria-label="Toggle 3D Labels" aria-pressed="true">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16zM16 17H5V7h11l3.55 5L16 17z"/></svg>
+      </button>
+
+      <!-- Hide UI / Immersive Mode -->
+      <button id="ui-hide-btn" type="button" class="hud-btn" title="Hide UI (Immersive Mode — Press H)" aria-label="Hide UI" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/></svg>
+      </button>
+
+      <!-- Audio Toggle with Sound Wave Visualizer -->
+      <button id="audio-toggle-btn" type="button" class="hud-btn" title="Unmute Scientific Soundscape & Heartbeat" aria-label="Toggle Audio">
+        <canvas id="audio-visualizer-canvas" class="audio-visualizer-canvas" width="32" height="18"></canvas>
+      </button>
+
+      <!-- Fullscreen Toggle -->
+      <button id="fullscreen-toggle-btn" type="button" class="hud-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+      </button>
+
+      <!-- Guide / Help Button -->
+      <button id="help-toggle-btn" type="button" class="hud-btn" title="Embryology Guide & Shortcuts" aria-label="Open User Guide">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Minimal Floating Restore Pill (Visible ONLY when UI is hidden / Immersive Mode) -->
+  <div id="immersive-restore-bar" class="immersive-restore-bar" hidden>
+    <button id="immersive-prev-btn" type="button" class="immersive-step-btn" title="Previous Stage" aria-label="Previous Stage">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+    </button>
+    <button id="ui-show-btn" type="button" class="immersive-show-btn" title="Show Interface (Press H)">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+      <span>Show UI</span>
+    </button>
+    <button id="immersive-next-btn" type="button" class="immersive-step-btn" title="Next Stage" aria-label="Next Stage">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
+    </button>
+  </div>
+
+  <!-- Medical Info Drawer Floating Toggle (When drawer is closed) -->
+  <button id="drawer-toggle-btn" class="drawer-toggle-btn" style="display: none;" title="Open Medical Notes">
+    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+    <span>Medical Notes</span>
+  </button>
+
+  <!-- Medical Information Drawer (Right Side) -->
+  <aside id="medical-drawer" class="medical-drawer" aria-label="Medical Stage Details">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <span id="drawer-category" class="drawer-category-tag">Gamete Genesis</span>
+        <h2 id="drawer-title" class="drawer-title">Ovarian Ovulation</h2>
+      </div>
+      <button id="drawer-close-btn" class="drawer-close-btn" title="Collapse Drawer" aria-label="Collapse Details">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Physiological Key Metrics Grid -->
+      <section class="stats-grid" id="drawer-stats-grid" aria-label="Physiological Metrics">
+        <!-- Rendered dynamically -->
+      </section>
+
+      <!-- Medical Description -->
+      <section class="medical-narrative" id="drawer-narrative">
+        <!-- Rendered dynamically -->
+      </section>
+
+      <!-- Key Anatomical Structures -->
+      <section class="structures-section">
+        <h3 class="section-title">Anatomical Highlights</h3>
+        <div class="structure-tags-wrap" id="drawer-structures">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+
+      <!-- Clinical Pearls / Fun Fact -->
+      <section class="clinical-card">
+        <svg class="clinical-icon" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
+        <div class="clinical-text">
+          <b>Clinical Pearl:</b> <span id="drawer-clinical-text"></span>
+        </div>
+      </section>
+
+      <!-- Hormonal Landscape Progress Gauges -->
+      <section class="hormone-meters">
+        <h3 class="section-title">Hormonal Balance</h3>
+        <div id="drawer-hormones">
+          <!-- Rendered dynamically -->
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Bottom Timeline & Playback Dock -->
+  <footer class="bottom-dock">
+    <!-- Live Sub-Phase Progression Indicator -->
+    <div id="phase-status-bar" class="phase-status-bar" hidden>
+      <span id="phase-step-badge" class="phase-step-badge">PHASE 1/4</span>
+      <span id="phase-caption-text" class="phase-caption-text" role="status" aria-live="polite" aria-atomic="true"></span>
+      <div class="phase-progress-track" aria-hidden="true">
+        <div id="phase-progress-fill" class="phase-progress-fill"></div>
+      </div>
+      <button id="phase-replay-btn" type="button" class="phase-replay-btn" title="Replay stage animation" aria-label="Replay stage animation">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+        <span>Replay</span>
+      </button>
+    </div>
+
+    <div class="timeline-panel">
+      <!-- Continuous Interactive Scrubber Track -->
+      <div id="timeline-track-wrap" class="timeline-track-wrap" role="slider" aria-label="Timeline Scrubber">
+        <div class="timeline-bar-bg">
+          <div id="timeline-bar-fill" class="timeline-bar-fill"></div>
+        </div>
+        <div id="timeline-nodes" class="timeline-nodes">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <!-- Playback & Perspective Controls Row -->
+      <div class="timeline-controls-row">
+        <!-- Play / Pause & Steps -->
+        <div class="playback-controls">
+          <button id="step-prev-btn" class="step-btn" title="Previous Stage" aria-label="Previous Stage">
+            <svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+
+          <button id="play-toggle-btn" class="play-toggle-btn" title="Play Full Journey" aria-label="Play or Pause">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+
+          <button id="step-next-btn" class="step-btn" title="Next Stage" aria-label="Next Stage">
+            <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+
+          <!-- Playback Speed -->
+          <div class="speed-group" role="group" aria-label="Playback Speed">
+            <button class="speed-btn" data-speed="0.5">0.5x</button>
+            <button class="speed-btn active" data-speed="1.0">1x</button>
+            <button class="speed-btn" data-speed="2.0">2x</button>
+          </div>
+        </div>
+
+        <!-- 3D Camera Perspective Toggles -->
+        <div class="cam-controls-group" role="group" aria-label="Camera Presets">
+          <button id="cam-btn-macro" class="cam-btn" title="Zoom in to Cellular Level">
+            <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm.5-7H9v2H7v1h2v2h1v-2h2V9h-2z"/></svg>
+            <span>Macro</span>
+          </button>
+
+          <button id="cam-btn-wide" class="cam-btn" title="Broader Anatomical View">
+            <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+            <span>Wide</span>
+          </button>
+
+          <button id="cam-btn-orbit" class="cam-btn active" title="Toggle Cinematic Auto-Orbit">
+            <svg viewBox="0 0 24 24"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8c-.45-.83-.7-1.79-.7-2.8 0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>
+            <span>Auto-Orbit</span>
+          </button>
+
+          <button id="cam-btn-reset" class="cam-btn" title="Reset Camera Angle">
+            <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Guide & Quick Info Modal Dialog -->
+  <div id="guide-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title" class="modal-title">Interactive Guide & Controls</h2>
+        <button id="modal-close-btn" class="drawer-close-btn" aria-label="Close Guide">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>Welcome to <strong>The Genesis of Life</strong>, a 3D embryological simulation tracing human conception from the initial ovulation event up to Week 7 of embryonic development.</p>
+        
+        <h3>3D Navigation</h3>
+        <ul>
+          <li><strong>Rotate View:</strong> Left-click and drag anywhere on the 3D viewport.</li>
+          <li><strong>Zoom:</strong> Scroll with your mouse wheel or pinch on a trackpad/touchscreen.</li>
+          <li><strong>Pan:</strong> Right-click and drag (or two-finger drag).</li>
+          <li><strong>Anatomical Hotspots:</strong> Click any floating cyan pin or structure tag to focus on it, or toggle labels on/off in the top-right bar.</li>
+          <li><strong>Hide UI (Immersive / Mobile Mode):</strong> Click the eye-off icon or press <kbd>H</kbd> to hide all chrome for full-screen 3D touch exploration.</li>
+        </ul>
+
+        <h3>Branching Pathways</h3>
+        <ul>
+          <li><strong>Pregnancy Journey:</strong> Follow the path of conception from Ovulation through Week 7—or enable <strong>To Delivery</strong> in the top bar to continue through Weeks 12, 20, 32, and all 3 clinical stages of Labor &amp; Delivery!</li>
+          <li><strong>Menstruation Branch:</strong> Toggle the top branch button to witness what happens if the egg does not encounter sperm within 24 hours (oocyte degeneration, corpus albicans, endometrial shedding).</li>
+        </ul>
+
+        <h3>Procedural Audio Engine</h3>
+        <p>Click the speaker icon at top right to activate the microscopic soundscape and listen to the real-time cardiac heartbeat during Weeks 4 through 7.</p>
+      </div>
+      <div class="modal-footer">
+        <button onclick="document.getElementById('guide-modal').classList.remove('open')" class="action-btn" style="background: var(--accent-cyan); color: #000; font-weight: 700;">
+          Start Exploring
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main JavaScript Orchestrator -->
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
