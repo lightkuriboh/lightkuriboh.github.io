@@ -1,0 +1,3012 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PA1 · Tây Tựu (5×16m · 6T+1L+1Tum) — Mô hình 3D FPS & Nội thất</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; user-select: none;
+    background: var(--background); color: var(--foreground);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px; line-height: 1.35; -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: transparent; border: none; padding: 0; margin: 0; cursor: pointer; }
+  h1, p { margin: 0; }
+  #glcanvas { display: block; width: 100vw; height: 100vh; cursor: grab; outline: none; }
+  #glcanvas:active { cursor: grabbing; }
+  body.fps-active, body.fps-active *, body.fps-active #glcanvas { cursor: none !important; }
+  body.fps-active .hud-panel { pointer-events: none !important; opacity: 0.58; }
+  .hud-panel { pointer-events: auto; transition: opacity 0.2s ease; }
+  .hud-blur {
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    background-color: color-mix(in srgb, var(--card) 86%, transparent);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.28);
+  }
+  .hidden { display: none !important; }
+
+  #crosshair {
+    position: fixed; inset: 0; pointer-events: none; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .reticle-box { position: relative; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
+  .reticle-dot { width: 4px; height: 4px; border-radius: 999px; background: #fff; box-shadow: 0 0 3px #000; }
+  .reticle-tick { position: absolute; background: rgba(255,255,255,0.92); box-shadow: 0 0 2px #000; }
+  .rt { top: 0; left: 50%; transform: translateX(-50%); width: 1.5px; height: 5px; }
+  .rb { bottom: 0; left: 50%; transform: translateX(-50%); width: 1.5px; height: 5px; }
+  .rl { left: 0; top: 50%; transform: translateY(-50%); height: 1.5px; width: 5px; }
+  .rr { right: 0; top: 50%; transform: translateY(-50%); height: 1.5px; width: 5px; }
+
+  #hud-root {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 10px; gap: 8px;
+  }
+  .hud-top { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .hud-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .hud-card { border-radius: 10px; padding: 8px 12px; }
+  .hud-card-sm { border-radius: 10px; padding: 7px 9px; }
+  .title-card { max-width: 450px; min-width: 240px; }
+  .title-card h1 { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .pill-tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); }
+  .room-sub { font-size: 11.5px; color: var(--muted-foreground); margin-top: 2px; }
+
+  .row { display: inline-flex; align-items: center; gap: 5px; }
+  .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .muted { color: var(--muted-foreground); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .xs { font-size: 11.5px; }
+  .nowrap { white-space: nowrap; }
+  .primary-txt { color: var(--primary); font-weight: 600; }
+
+  .seg { display: inline-flex; border-radius: 7px; border: 1px solid var(--border); overflow: hidden; }
+  .seg-btn { padding: 4px 8px; font-size: 11.5px; white-space: nowrap; color: var(--muted-foreground); transition: background 0.12s; }
+  .seg-btn:hover { background: var(--accent); color: var(--foreground); }
+  .seg-btn.active { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+  .seg-btn + .seg-btn { border-left: 1px solid var(--border); }
+
+  .btn-outline {
+    padding: 4px 8px; font-size: 11.5px; border-radius: 7px;
+    border: 1px solid var(--border); background: transparent; white-space: nowrap;
+  }
+  .btn-outline:hover { background: var(--accent); }
+  .btn-outline.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
+  .btn-primary {
+    padding: 4px 10px; font-size: 11.5px; border-radius: 7px; font-weight: 600;
+    background: var(--primary); color: var(--primary-foreground); display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+
+  .rooms-strip {
+    display: flex; overflow-x: auto; gap: 4px; padding: 5px 8px; border-radius: 9px;
+    scrollbar-width: none; max-width: 100%;
+  }
+  .rooms-strip::-webkit-scrollbar { display: none; }
+  .room-btn {
+    flex: none; padding: 3px 7px; font-size: 11px; border-radius: 6px;
+    border: 1px solid var(--border); white-space: nowrap; color: var(--foreground);
+  }
+  .room-btn:hover { background: var(--accent); }
+  .room-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
+
+  .status-row { display: flex; justify-content: center; pointer-events: none; }
+  .status-pill {
+    padding: 3px 11px; border-radius: 999px; font-size: 11px;
+    display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;
+  }
+  .status-pill-active { border-color: var(--primary); }
+  .pulse-dot { width: 7px; height: 7px; border-radius: 999px; background: #22c55e; }
+
+  /* Floating Interaction Prompt & Elevator Keypad */
+  #interactPrompt {
+    position: fixed; bottom: 168px; left: 50%; transform: translateX(-50%); z-index: 22;
+    padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 8px; pointer-events: auto;
+    border-color: var(--primary); cursor: pointer; transition: bottom 0.18s ease;
+  }
+  body.controls-hidden #interactPrompt, body.hud-hidden #interactPrompt { bottom: 32px; }
+  #toast {
+    position: fixed; bottom: 214px; left: 50%; transform: translateX(-50%); z-index: 26;
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    pointer-events: none; border-color: var(--primary); opacity: 0; transition: opacity 0.2s ease, bottom 0.18s ease;
+  }
+  #toast.show { opacity: 1; }
+  body.controls-hidden #toast, body.hud-hidden #toast { bottom: 78px; }
+  #interactPrompt kbd {
+    background: var(--primary); color: var(--primary-foreground);
+    padding: 1px 6px; border-radius: 5px; font-size: 11.5px; font-family: inherit;
+  }
+  #elevPanel {
+    position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 24;
+    width: 158px; border-radius: 12px; padding: 10px; pointer-events: auto;
+    display: flex; flex-direction: column; gap: 8px; border-color: var(--primary);
+  }
+  .elev-disp {
+    background: #090d16; color: #38bdf8; border: 1px solid #334155; border-radius: 7px;
+    padding: 6px 8px; text-align: center; font-family: ui-monospace, monospace;
+    font-size: 15px; font-weight: 700; letter-spacing: 0.05em;
+  }
+  .elev-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .elev-btn {
+    padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border);
+    font-size: 11.5px; font-weight: 600; text-align: center; background: var(--card);
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+  }
+  .elev-btn:hover { background: var(--accent); border-color: var(--primary); }
+  .elev-btn.here { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .elev-btn.target { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+  .elev-btn small { opacity: 0.72; font-size: 10px; font-weight: 400; }
+
+  .divider { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 6px; }
+  .time-chip {
+    padding: 2px 7px; font-size: 11px; border-radius: 5px;
+    border: 1px solid var(--border); color: var(--muted-foreground);
+  }
+  .time-chip:hover { background: var(--accent); color: var(--foreground); }
+  .time-chip.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
+  .chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: 11.5px; white-space: nowrap; }
+  .chk input { accent-color: var(--primary); margin: 0; }
+  input[type="range"] { accent-color: var(--primary); }
+
+  .card-controls { max-width: 940px; }
+  .card-map { width: 292px; margin-left: auto; }
+  .map-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 5px; flex-wrap: wrap; }
+  .map-floors { display: flex; gap: 2px; flex-wrap: wrap; }
+  .mf-btn { padding: 1px 5px; font-size: 10.5px; border: 1px solid var(--border); border-radius: 4px; color: var(--muted-foreground); }
+  .mf-btn.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); font-weight: 600; }
+  #minimap { display: block; width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--border); cursor: crosshair; }
+  .map-foot { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted-foreground); margin-top: 4px; }
+
+  #btnShowHud {
+    position: fixed; top: 10px; right: 10px; z-index: 25;
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    border-color: var(--primary); pointer-events: auto;
+  }
+  #btnShowControls {
+    position: fixed; bottom: 12px; left: 12px; z-index: 25;
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    border-color: var(--primary); pointer-events: auto;
+  }
+  @media (max-width: 780px) {
+    .card-map { display: none; }
+    .card-controls { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="glcanvas" tabindex="0"></canvas>
+
+<div id="crosshair" class="hidden">
+  <div class="reticle-box">
+    <div class="reticle-dot"></div>
+    <div class="reticle-tick rt"></div>
+    <div class="reticle-tick rb"></div>
+    <div class="reticle-tick rl"></div>
+    <div class="reticle-tick rr"></div>
+  </div>
+</div>
+
+<!-- Contextual interaction prompt (elevator, doors, curtains) & status toast -->
+<button id="interactPrompt" class="hud-blur hidden" type="button">
+  <kbd id="interactKey">E</kbd><span id="interactText">Gọi thang máy</span>
+</button>
+<div id="toast" class="hud-blur" role="status" aria-live="polite"></div>
+
+<!-- In-cabin elevator keypad -->
+<div id="elevPanel" class="hud-blur hidden">
+  <div class="xs" style="font-weight:700;text-align:center;">THANG MÁY KÍNH 450kg</div>
+  <div id="elevDisp" class="elev-disp">T1 · •</div>
+  <div id="elevGrid" class="elev-grid"></div>
+  <div class="row" style="justify-content:center;gap:6px;">
+    <button id="elevOpenBtn" class="btn-outline" type="button" style="flex:1;padding:4px">◄ ► Mở</button>
+    <button id="elevCloseBtn" class="btn-outline" type="button" style="flex:1;padding:4px">► ◄ Đóng</button>
+  </div>
+  <div class="xs muted" style="text-align:center;">Phím 1–8 chọn tầng</div>
+</div>
+
+<div id="hud-root">
+  <!-- TOP -->
+  <div class="hud-top">
+    <div class="hud-bar">
+      <div class="hud-panel hud-blur hud-card title-card">
+        <h1>
+          <span id="roomTitle">PA1 · Tây Tựu (5×16m)</span>
+          <span id="roomBadge" class="pill-tag">T1</span>
+        </h1>
+        <p id="roomDesc" class="room-sub">Phối cảnh mặt tiền Đông Bắc • Đường 12m • Giếng trời 2,8×1,4m</p>
+      </div>
+
+      <div class="hud-panel hud-blur hud-card-sm row-wrap">
+        <div class="seg" role="group" aria-label="Chế độ camera">
+          <button id="modeFP" class="seg-btn active" type="button">FPS Đi bộ</button>
+          <button id="modeOrbit" class="seg-btn" type="button">Xoay 360°</button>
+        </div>
+        <button id="btnFpsLook" class="btn-outline" type="button" title="Khóa chuột FPS (M hoặc chuột phải)">🎯 Khóa chuột (M)</button>
+        <button id="btnFly" class="btn-outline" type="button" title="Chuyển giữa Đi bộ (chặn tường + thang bộ) và Bay xuyên tường (V)">🚶 Chặn tường (V)</button>
+        <button id="btnToggleControls" class="btn-outline" type="button" title="Ẩn/hiện bảng nút điều khiển (U)">🎛 Ẩn nút (U)</button>
+        <button id="btnHideHud" class="btn-outline" type="button" title="Ẩn/hiện toàn bộ giao diện (H)">Ẩn hết (H)</button>
+      </div>
+    </div>
+
+    <!-- Quick Teleport Presets -->
+    <div id="roomsStrip" class="hud-panel hud-blur rooms-strip" role="group" aria-label="Nhảy nhanh tới phòng"></div>
+
+    <!-- Status Hint -->
+    <div class="status-row">
+      <div id="fpsBanner" class="hud-blur status-pill status-pill-active hidden">
+        <span class="pulse-dot"></span>
+        <span><strong>FPS đang khóa chuột</strong> • WASD đi bộ • Space nhảy • <strong>E</strong> thang máy/cửa • <strong>R</strong> mở/đóng rèm • <strong>U</strong> ẩn nút • M / Esc thoát</span>
+      </div>
+      <div id="walkHint" class="hud-blur status-pill xs">
+        <span class="primary-txt">Đi bộ:</span><span>WASD • Shift chạy • Space nhảy</span>
+        <span class="muted">•</span>
+        <span class="primary-txt">Thang máy / Cửa:</span><span>Bấm <strong>E</strong> (cabin <strong>1–8</strong>)</span>
+        <span class="muted">•</span>
+        <span class="primary-txt">Rèm cửa:</span><span>Bấm <strong>R</strong> (Mở → Voan → Kín)</span>
+        <span class="muted">•</span>
+        <span class="primary-txt">Bay:</span><span><strong>V</strong></span>
+        <span class="muted">•</span>
+        <span class="primary-txt">Ẩn nút:</span><span><strong>U</strong> / <strong>H</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="hud-bar" style="align-items:flex-end;">
+    <div class="hud-panel hud-blur hud-card card-controls">
+      <!-- Time of Day -->
+      <div class="row-wrap" style="gap:8px;">
+        <button id="btnPlaySun" class="btn-primary" type="button"><span id="playIcon">▶</span><span>Chạy nắng</span></button>
+        <label class="row xs">
+          <span class="muted nowrap">Giờ (HN 21°N):</span>
+          <input id="sunHour" type="range" min="5.5" max="21.5" step="0.05" value="9.2" style="width:118px" />
+          <span id="sunHourVal" class="mono nowrap" style="min-width:110px;font-weight:600">09:12 • Sáng ĐB</span>
+        </label>
+        <div class="seg" role="group" aria-label="Mùa">
+          <button data-season="equinox" class="season-btn seg-btn active" type="button">Xuân/Thu</button>
+          <button data-season="summer" class="season-btn seg-btn" type="button">Hè</button>
+          <button data-season="winter" class="season-btn seg-btn" type="button">Đông</button>
+        </div>
+      </div>
+
+      <div class="row-wrap" style="gap:4px; margin-top:5px;">
+        <button data-hour="6.75" class="time-chip" type="button">06:45 Sáng sớm</button>
+        <button data-hour="9.2" class="time-chip active" type="button">09:12 Nắng ĐB</button>
+        <button data-hour="12.2" class="time-chip" type="button">12:12 Trưa GT</button>
+        <button data-hour="15.75" class="time-chip" type="button">15:45 Chiều TN</button>
+        <button data-hour="17.65" class="time-chip" type="button">17:39 Hoàng hôn</button>
+        <button data-hour="20.2" class="time-chip" type="button">20:12 Đêm</button>
+      </div>
+
+      <!-- Lighting & Glass Controls -->
+      <div class="row-wrap divider xs" style="gap:7px;">
+        <label class="row">
+          <span class="muted nowrap">Rèm cửa (R):</span>
+          <input id="curtainSlide" type="range" min="0" max="1" step="0.05" value="0" style="width:68px" />
+          <span id="curtainVal" class="mono" style="width:32px">0%</span>
+        </label>
+        <div class="seg" role="group" aria-label="Rèm cửa nhanh">
+          <button data-curt="0" class="curt-btn seg-btn active" type="button">Mở</button>
+          <button data-curt="0.5" class="curt-btn seg-btn" type="button">Voan</button>
+          <button data-curt="1" class="curt-btn seg-btn" type="button">Kín</button>
+        </div>
+        <label class="row">
+          <span class="muted nowrap">Lam TN:</span>
+          <input id="louverSlide" type="range" min="0" max="1" step="0.05" value="0.45" style="width:54px" />
+          <span id="louverVal" class="mono" style="width:28px">45%</span>
+        </label>
+        <div class="row">
+          <span class="muted">Đèn:</span>
+          <div class="seg">
+            <button data-lights="auto" class="light-btn seg-btn active" type="button">Auto</button>
+            <button data-lights="on" class="light-btn seg-btn" type="button">Bật</button>
+            <button data-lights="off" class="light-btn seg-btn" type="button">Tắt</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="muted">FOV:</span>
+          <div class="seg">
+            <button data-fov="56" class="fov-btn seg-btn" type="button">56°</button>
+            <button data-fov="70" class="fov-btn seg-btn active" type="button">70°</button>
+          </div>
+        </div>
+        <label class="chk"><input id="showGrid" type="checkbox" /><span>Lưới (G)</span></label>
+        <label class="chk"><input id="doorsOpen" type="checkbox" checked /><span>Mở cửa lùa</span></label>
+      </div>
+
+      <!-- Neighbors (7-storey) Toggles -->
+      <div class="row-wrap divider xs" style="gap:8px;">
+        <span class="muted" style="font-weight:700">Hàng xóm 7 tầng:</span>
+        <label class="chk"><input id="nbrLeft" type="checkbox" checked /><span>Trái (TB)</span></label>
+        <label class="chk"><input id="nbrRight" type="checkbox" checked /><span>Phải (ĐN)</span></label>
+        <label class="chk"><input id="nbrOpp" type="checkbox" checked /><span>Đối diện đường</span></label>
+        <label class="chk"><input id="nbrBack" type="checkbox" /><span>Sau ngõ cứu hỏa</span></label>
+        <button id="btnToggleAllNbr" class="btn-outline" type="button" style="padding:2px 7px">Tắt hết</button>
+        <span class="muted" style="margin-left:6px">|</span>
+        <label class="chk"><input id="allDoorsOpen" type="checkbox" /><span>Mở hết cửa trong / PCCC</span></label>
+      </div>
+    </div>
+
+    <!-- Minimap -->
+    <div class="hud-panel hud-blur hud-card-sm card-map">
+      <div class="map-head">
+        <span class="xs" style="font-weight:700">Bản đồ 1:1 (Click đi tới)</span>
+        <div id="mapFloors" class="map-floors"></div>
+      </div>
+      <canvas id="minimap" width="270" height="96"></canvas>
+      <div class="map-foot mono">
+        <span id="coordReadout">X 23.8 · Z 15.6 · T1</span>
+        <span id="elevMiniStatus" style="color:var(--primary)">TM: T1</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="btnShowControls" class="hidden hud-blur" type="button">🎛 Hiện nút điều khiển (U)</button>
+<button id="btnShowHud" class="hidden hud-blur" type="button">👁 Hiện HUD (H)</button>
+
+<script>
+(() => {
+
+  // Standalone theme tokens fallback (for opening directly via file://)
+  (function ensureStandaloneTheme() {
+    const cs = getComputedStyle(document.documentElement);
+    if (cs.getPropertyValue('--card').trim()) return;
+    const apply = (dark) => {
+      const t = dark ? {
+        '--background': '#0b1120', '--foreground': '#f1f5f9', '--card': '#0f172a',
+        '--border': '#334155', '--primary': '#3b82f6', '--primary-foreground': '#ffffff',
+        '--accent': '#1e293b', '--muted-foreground': '#94a3b8'
+      } : {
+        '--background': '#f8fafc', '--foreground': '#0f172a', '--card': '#ffffff',
+        '--border': '#cbd5e1', '--primary': '#2563eb', '--primary-foreground': '#ffffff',
+        '--accent': '#e2e8f0', '--muted-foreground': '#475569'
+      };
+      for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(k, v);
+    };
+    const mq = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    apply(mq ? mq.matches : true);
+    if (mq && mq.addEventListener) mq.addEventListener('change', e => apply(e.matches));
+  })();
+
+  // Gentle synthesized elevator arrival chime (WebAudio, zero external files)
+  let audioCtx = null;
+  function playChime() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      [[659.25, 0, 0.45], [523.25, 0.16, 0.65]].forEach(([freq, delay, dur]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now + delay);
+        gain.gain.setValueAtTime(0.0001, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now + delay); osc.stop(now + delay + dur + 0.02);
+      });
+    } catch {}
+  }
+
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true, alpha: false });
+  if (!gl) {
+    document.body.innerHTML = '<div style="padding:24px;font-family:sans-serif">Trình duyệt không hỗ trợ WebGL2.</div>';
+    return;
+  }
+
+  // ==================== MATH ====================
+  const V3 = {
+    sub: (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]],
+    add: (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]],
+    dot: (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2],
+    cross: (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0]/l, a[1]/l, a[2]/l]; }
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function mat4Perspective(fovRad, aspect, near, far) {
+    const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+    const o = new Float32Array(16);
+    o[0] = f / aspect; o[5] = f; o[10] = (far + near) * nf; o[11] = -1; o[14] = 2 * far * near * nf;
+    return o;
+  }
+  function mat4Ortho(l, r, b, t, n, f) {
+    const o = new Float32Array(16);
+    o[0] = 2/(r-l); o[5] = 2/(t-b); o[10] = -2/(f-n);
+    o[12] = -(r+l)/(r-l); o[13] = -(t+b)/(t-b); o[14] = -(f+n)/(f-n); o[15] = 1;
+    return o;
+  }
+  function mat4LookAt(eye, target, up) {
+    const z = V3.norm(V3.sub(eye, target));
+    const x = V3.norm(V3.cross(up, z));
+    const y = V3.cross(z, x);
+    const o = new Float32Array(16);
+    o[0]=x[0]; o[1]=y[0]; o[2]=z[0]; o[4]=x[1]; o[5]=y[1]; o[6]=z[1]; o[8]=x[2]; o[9]=y[2]; o[10]=z[2];
+    o[12]=-V3.dot(x,eye); o[13]=-V3.dot(y,eye); o[14]=-V3.dot(z,eye); o[15]=1;
+    return o;
+  }
+
+  // ==================== SHADERS (with uObjOffset for smooth 60fps elevator/doors!) ====================
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  function makeProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+
+  const skyProg = makeProgram(`#version 300 es
+    const vec2 P[3] = vec2[](vec2(-1.0,-1.0), vec2(3.0,-1.0), vec2(-1.0,3.0));
+    out vec2 vUV;
+    void main(){ vUV = P[gl_VertexID]*0.5+0.5; gl_Position = vec4(P[gl_VertexID], 0.9999, 1.0); }`,
+  `#version 300 es
+    precision highp float;
+    in vec2 vUV;
+    uniform vec3 uCamRight, uCamUp, uCamFwd, uSunDir;
+    uniform float uTanHalfFov, uAspect, uDayFactor, uTwilight;
+    out vec4 outColor;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float noise(vec2 p){
+      vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+    }
+    float fbm(vec2 p){ float v=0.0,a=0.5; for(int i=0;i<4;i++){v+=a*noise(p);p*=2.04;a*=0.5;} return v; }
+    void main(){
+      vec2 ndc = vUV*2.0-1.0;
+      vec3 dir = normalize(uCamFwd + uCamRight*(ndc.x*uAspect*uTanHalfFov) + uCamUp*(ndc.y*uTanHalfFov));
+      float h = clamp(dir.y, 0.0, 1.0);
+      float sunElev = clamp(uSunDir.y, -0.4, 1.0);
+      float golden = (1.0 - smoothstep(0.05, 0.40, max(sunElev, 0.0))) * uDayFactor;
+      vec3 dayZ = mix(vec3(0.14,0.44,0.88), vec3(0.18,0.28,0.58), golden);
+      vec3 dayH = mix(vec3(0.68,0.85,0.98), vec3(0.99,0.62,0.36), golden);
+      vec3 nitZ = vec3(0.012,0.022,0.060);
+      vec3 nitH = mix(vec3(0.04,0.07,0.13), vec3(0.30,0.15,0.22), uTwilight);
+      vec3 col = mix(mix(nitH,dayH,uDayFactor), mix(nitZ,dayZ,uDayFactor), pow(h, 0.46));
+      float sunVis = smoothstep(-0.08, 0.06, sunElev);
+      float sdot = max(dot(dir, normalize(uSunDir)), 0.0);
+      col += mix(vec3(1.0,0.90,0.74), vec3(1.0,0.50,0.22), golden) * pow(sdot, 12.0) * (0.28+0.55*golden) * sunVis;
+      col += vec3(1.0,0.97,0.88) * pow(sdot, 280.0) * 1.25 * sunVis;
+      if (dir.y > 0.03) {
+        vec2 cuv = dir.xz / (dir.y + 0.2) * 1.05 + vec2(1.7, -0.9);
+        float c = fbm(cuv);
+        float cl = smoothstep(0.49, 0.75, c) * smoothstep(0.03, 0.22, dir.y);
+        vec3 cCol = mix(vec3(0.07,0.09,0.15), mix(vec3(1.0), vec3(1.0,0.78,0.58), golden*0.85), uDayFactor);
+        col = mix(col, cCol, cl * 0.52);
+      }
+      if (1.0 - uDayFactor > 0.3 && dir.y > 0.06) {
+        float r = hash(floor((dir.xz / (dir.y + 0.45)) * 180.0));
+        if (r > 0.993) col += vec3(0.85,0.92,1.0) * ((r-0.993)/0.007) * (1.0-uDayFactor-0.3);
+      }
+      if (dir.y < 0.0) col = mix(mix(nitH,dayH,uDayFactor), mix(vec3(0.05,0.06,0.09), vec3(0.66,0.70,0.68), uDayFactor), clamp(-dir.y*6.0,0.0,1.0));
+      col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+      outColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), 1.0);
+    }`);
+
+  const shadowProg = makeProgram(`#version 300 es
+    layout(location=0) in vec3 aPos;
+    uniform mat4 uLightVP;
+    uniform vec3 uObjOffset;
+    void main(){ gl_Position = uLightVP * vec4(aPos + uObjOffset, 1.0); }`,
+  `#version 300 es
+    precision highp float;
+    void main(){}`);
+
+  const mainProg = makeProgram(`#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    layout(location=2) in vec4 aCol;
+    layout(location=3) in float aMat;
+    uniform mat4 uVP, uLightVP;
+    uniform vec3 uObjOffset;
+    out vec3 vPos, vNorm;
+    out vec4 vCol, vLightPos;
+    out float vMat;
+    void main(){
+      vec3 wp = aPos + uObjOffset;
+      vPos = wp; vNorm = normalize(aNorm); vCol = aCol; vMat = aMat;
+      vLightPos = uLightVP * vec4(wp + vNorm * 0.03, 1.0);
+      gl_Position = uVP * vec4(wp, 1.0);
+    }`,
+  `#version 300 es
+    precision highp float;
+    in vec3 vPos, vNorm;
+    in vec4 vCol, vLightPos;
+    in float vMat;
+    uniform vec3 uCamPos, uSunDir;
+    uniform float uDayFactor, uTwilight, uIntLightAmt, uLouverAmt, uCurtainAmt, uShowGrid, uSkyOpenNE, uSkyOpenSW;
+    uniform sampler2D uShadowMap;
+    uniform vec4 uLights[40];
+    uniform vec2 uLightYRange[40];
+    out vec4 outColor;
+
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+    float noise(vec2 p){
+      vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x), f.y);
+    }
+
+    float calcShadow(vec4 lp, float ndl){
+      vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
+      if (p.x < 0.002 || p.x > 0.998 || p.y < 0.002 || p.y > 0.998 || p.z > 0.999) return 1.0;
+      float bias = max(0.00075, 0.0025 * (1.0 - ndl));
+      vec2 texel = vec2(1.0 / 2048.0);
+      float sh = 0.0;
+      for(int x=-1; x<=1; x++) for(int y=-1; y<=1; y++){
+        float d = texture(uShadowMap, p.xy + vec2(x,y)*texel*1.2).r;
+        sh += (p.z - bias <= d) ? 1.0 : 0.0;
+      }
+      return sh / 9.0;
+    }
+
+    void main(){
+      int mat = int(vMat + 0.5);
+      vec3 N = normalize(vNorm);
+      vec3 V = normalize(uCamPos - vPos);
+      vec3 L = normalize(uSunDir);
+      vec3 base = vCol.rgb;
+      float alpha = vCol.a;
+      float rough = 0.78, metal = 0.0;
+
+      if (mat == 1) { // Warm plaster / stucco
+        base *= (0.985 + noise(vPos.xz*6.0 + vPos.y*4.0)*0.025);
+        rough = 0.88;
+      } else if (mat == 2) { // Asphalt
+        base *= (0.89 + noise(vPos.xz*16.0)*0.09 + noise(vPos.xz*52.0)*0.04);
+        rough = 0.92;
+      } else if (mat == 3) { // Porcelain tile 800x800
+        vec2 uv = abs(N.y) > 0.7 ? vPos.xz : vec2(vPos.x+vPos.z, vPos.y);
+        vec2 tf = fract(uv / 0.80);
+        float gr = smoothstep(0.0,0.014,tf.x)*smoothstep(0.0,0.014,1.0-tf.x)*smoothstep(0.0,0.014,tf.y)*smoothstep(0.0,0.014,1.0-tf.y);
+        base *= (0.96 + 0.05*hash(floor(uv/0.80))) * mix(0.84, 1.0, gr);
+        rough = 0.42;
+      } else if (mat == 4) { // Walnut / oak wood
+        base *= (0.92 + noise(vec2(vPos.y*10.0+vPos.x*4.0, vPos.z*20.0))*0.14);
+        rough = 0.46;
+      } else if (mat == 5) { // Bronze/charcoal aluminum
+        rough = 0.28; metal = 0.72;
+      } else if (mat == 6) { // Concrete / travertine / neighbor
+        base *= (0.94 + noise(vPos.xz*4.5 + vPos.y*3.2)*0.07);
+        rough = 0.86;
+      } else if (mat == 7) { // Foliage / plants
+        base *= (0.82 + 0.34*noise(vPos.xz*12.0 + vPos.y*12.0));
+        rough = 0.80;
+      } else if (mat == 8) { // SPC oak floor planks
+        vec2 pf = vec2(fract((vPos.x + floor(vPos.z/0.18)*0.47)/1.25), fract(vPos.z/0.18));
+        float gr = smoothstep(0.0,0.008,pf.x)*smoothstep(0.0,0.008,1.0-pf.x)*smoothstep(0.0,0.025,pf.y)*smoothstep(0.0,0.025,1.0-pf.y);
+        base *= (0.93 + 0.12*hash(vec2(floor(vPos.x), floor(vPos.z/0.18)))) * mix(0.78, 1.0, gr);
+        rough = 0.38;
+      } else if (mat == 9) { // Architectural Low-E Glass
+        vec3 R = reflect(-V, N);
+        float ndv = abs(dot(N, V));
+        float fresnel = 0.06 + 0.74 * pow(1.0 - ndv, 3.8);
+        vec3 dayRefl = mix(vec3(0.78,0.89,0.97), vec3(0.28,0.56,0.88), pow(clamp(R.y,0.0,1.0), 0.55));
+        vec3 nitRefl = mix(vec3(0.26,0.20,0.13)*(0.45+0.55*uIntLightAmt), vec3(0.04,0.06,0.12), pow(clamp(R.y,0.0,1.0), 0.5));
+        float sunSpec = pow(max(dot(R, L), 0.0), 150.0) * 1.45 * uDayFactor;
+        vec3 col = mix(base*(0.30+0.70*uDayFactor), mix(nitRefl, dayRefl, uDayFactor), clamp(fresnel*0.76, 0.12, 0.84))
+                 + vec3(1.0,0.96,0.88)*sunSpec;
+        float fa = clamp(alpha + fresnel*0.26, alpha*0.65, 0.76);
+        col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+        outColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), fa);
+        return;
+      } else if (mat == 10) { // Warm Emissive LED / cove / streetlamp
+        float glow = mix(0.32 + 0.25*uDayFactor, 2.25, uIntLightAmt);
+        vec3 col = base * glow;
+        col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+        outColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), alpha);
+        return;
+      } else if (mat == 11) { // Glossy ceramic / porcelain
+        rough = 0.18;
+      } else if (mat == 12) { // Solar PV
+        vec2 cell = fract(vPos.xz / 0.18);
+        float gr = smoothstep(0.0,0.035,cell.x)*smoothstep(0.0,0.035,1.0-cell.x)*smoothstep(0.0,0.035,cell.y)*smoothstep(0.0,0.035,1.0-cell.y);
+        base = mix(vec3(0.5,0.58,0.68), base, gr);
+        rough = 0.18; metal = 0.45;
+      } else if (mat == 13) { // Woven linen / bouclé upholstery & rugs
+        float weave = sin(vPos.x*110.0)*sin(vPos.z*110.0+vPos.y*110.0)*0.03;
+        base *= (0.94 + noise(vPos.xz*24.0+vPos.y*24.0)*0.07 + weave);
+        rough = 0.94;
+      } else if (mat == 14) { // Wet bathroom tile 600x600
+        vec2 uv = abs(N.y) > 0.7 ? vPos.xz : vec2(vPos.x+vPos.z, vPos.y);
+        vec2 tf = fract(uv / 0.60);
+        float gr = smoothstep(0.0,0.016,tf.x)*smoothstep(0.0,0.016,1.0-tf.x)*smoothstep(0.0,0.016,tf.y)*smoothstep(0.0,0.016,1.0-tf.y);
+        base *= (0.97 + 0.04*hash(floor(uv/0.60))) * mix(0.84, 1.0, gr);
+        rough = 0.34;
+      } else if (mat == 15) { // Fluted wood slat accent wall / balcony soffit
+        float fc = abs(N.y) > 0.6 ? vPos.z : (abs(N.x) > 0.5 ? vPos.z : vPos.x);
+        float flute = sin(fc * 95.0) * 0.5 + 0.5;
+        base *= (0.72 + 0.32 * flute + noise(vec2(fc*14.0, vPos.y*7.0))*0.10);
+        rough = 0.52;
+      } else if (mat == 16) { // Veined marble / sintered stone
+        float vein = sin(vPos.x*6.8 + vPos.z*5.4 + vPos.y*4.0 + noise(vPos.xz*4.2+vPos.y*3.8)*5.2);
+        base -= vec3(smoothstep(0.85, 0.99, abs(vein)) * 0.12);
+        rough = 0.22;
+      } else if (mat == 17) { // Brushed champagne brass / gold
+        rough = 0.24; metal = 0.85;
+      } else if (mat == 18) { // Soft bath water
+        base *= (0.95 + 0.05*sin(vPos.x*18.0 + vPos.z*16.0));
+        rough = 0.08;
+      } else if (mat == 19) { // Framed artwork / screen subtle glow
+        vec3 col = base * (0.48 + 0.32*uIntLightAmt + 0.28*uDayFactor);
+        col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+        outColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), alpha);
+        return;
+      } else if (mat == 20) { // Pleated linen curtain / sheer voile (rèm cửa)
+        float pc = abs(N.x) > 0.5 ? vPos.z : vPos.x;
+        float fold = sin(pc * 46.0) * 0.5 + 0.5;
+        float micro = sin(pc * 92.0 + vPos.y * 1.4) * 0.5 + 0.5;
+        base *= (0.76 + 0.26 * fold + 0.05 * micro + noise(vec2(pc*20.0, vPos.y*18.0))*0.04);
+        rough = 0.96;
+      }
+
+      float sunVis = smoothstep(-0.04, 0.10, L.y);
+      float ndl = max(dot(N, L), 0.0);
+      float sh = (ndl > 0.001 && sunVis > 0.001) ? calcShadow(vLightPos, ndl) : 0.0;
+      float golden = (1.0 - smoothstep(0.08, 0.42, clamp(L.y,0.0,1.0))) * sunVis;
+      vec3 sunCol = mix(vec3(1.12,1.05,0.94), vec3(1.42,0.68,0.32), golden) * 1.45 * sunVis;
+
+      bool isInside = (vPos.x > 0.05 && vPos.x < 15.95 && vPos.z > 0.05 && vPos.z < 4.95 && vPos.y > -0.05 && vPos.y < 23.95);
+      vec3 daySky = mix(vec3(0.46,0.60,0.82), vec3(0.60,0.46,0.42), golden) * 0.54;
+      vec3 nitSky = vec3(0.024,0.038,0.078) + vec3(0.09,0.05,0.06)*uTwilight;
+      vec3 hemi = mix(mix(vec3(0.015,0.02,0.03), vec3(0.38,0.35,0.30)*0.48, uDayFactor), mix(nitSky, daySky, uDayFactor), N.y*0.5+0.5);
+
+      if (isInside) {
+        float hFrac = clamp(vPos.y / 21.5, 0.0, 1.0);
+        float neSky = mix(mix(0.46, 0.94, hFrac), 1.0, uSkyOpenNE);
+        float swSky = mix(mix(0.32, 0.88, hFrac), 1.0, uSkyOpenSW) * (1.0 - 0.35*uLouverAmt);
+        float neProx = smoothstep(8.0, 16.0, vPos.x) * neSky * (1.0 - 0.52 * uCurtainAmt);
+        float swProx = (1.0 - smoothstep(0.0, 7.5, vPos.x)) * swSky;
+        float atrDist = length(vec2(max(max(8.72-vPos.x, vPos.x-11.52), 0.0), max(max(0.22-vPos.z, vPos.z-1.62), 0.0)));
+        float atrH = smoothstep(8.6, 9.2, vPos.y) * mix(0.58, 1.08, clamp((vPos.y-9.0)/14.0, 0.0, 1.0));
+        float atrProx = (1.0 - smoothstep(0.0, 5.2, atrDist)) * atrH;
+        float voidBoost = (vPos.y < 5.8 && vPos.x > 6.5) ? 0.18 * neSky : 0.0;
+        float portal = (0.20 + 0.56*neProx + 0.54*atrProx + 0.30*swProx + voidBoost) * uDayFactor;
+        vec3 bounceCol = mix(vec3(0.78,0.84,0.91), vec3(0.96,0.72,0.52), golden*0.7);
+        hemi = hemi * 0.44 + bounceCol * (portal * 0.60 + max(-N.y,0.0)*0.18*uDayFactor);
+        // Subtle warm baseline at night when lights are active
+        hemi += vec3(0.018,0.020,0.030)*(1.0-uDayFactor) + vec3(0.11,0.085,0.055)*uIntLightAmt*(1.0-uDayFactor*0.6);
+      } else {
+        hemi += vec3(0.40,0.36,0.31) * max(-N.y,0.0)*0.18*uDayFactor;
+      }
+
+      // Exact floor-seam contact AO for crisp architectural grounding
+      float ao = 1.0;
+      if (isInside && abs(N.y) < 0.6) {
+        float fls[8] = float[8](0.0, 3.3, 5.9, 9.0, 12.1, 15.2, 18.3, 21.5);
+        float dMin = 10.0;
+        for (int k = 0; k < 8; k++) dMin = min(dMin, abs(vPos.y - fls[k]));
+        ao = mix(0.84, 1.0, smoothstep(0.0, 0.22, dMin));
+      }
+
+      vec3 Hsun = normalize(L + V);
+      float specPow = mix(10.0, 96.0, 1.0 - rough);
+      float specSun = pow(max(dot(N, Hsun), 0.0), specPow) * mix(0.05, 0.66, metal + (1.0-rough)*0.36) * sh;
+      vec3 col = base * (hemi * ao + sunCol * ndl * sh) + sunCol * specSun;
+      if (mat == 20 && alpha < 0.9) col += vec3(0.24, 0.23, 0.21) * uDayFactor;
+
+      if (uIntLightAmt > 0.005) {
+        vec3 warm = vec3(1.0, 0.80, 0.52);
+        vec3 iDiff = vec3(0.0), iSpec = vec3(0.0);
+        for (int i = 0; i < 40; i++) {
+          vec4 lp = uLights[i];
+          if (lp.w <= 0.0) continue;
+          vec2 yr = uLightYRange[i];
+          if (vPos.y < yr.x - 0.15 || vPos.y > yr.y + 0.15) continue;
+          vec3 toL = lp.xyz - vPos;
+          float d2 = dot(toL, toL);
+          float rad = lp.w;
+          if (d2 > rad*rad) continue;
+          float d = sqrt(d2) + 0.001;
+          float att = (1.0 / (1.0 + 0.28*d2)) * smoothstep(rad, rad*0.1, d);
+          float nl = clamp((dot(N, toL/d) + 0.30)/1.30, 0.15, 1.0);
+          iDiff += warm * att * nl;
+          iSpec += warm * att * pow(max(dot(N, normalize(toL/d + V)), 0.0), specPow*0.7) * mix(0.04, 0.42, metal+(1.0-rough)*0.5);
+        }
+        col += (base * iDiff * 1.05 * ao + iSpec * 0.52) * uIntLightAmt;
+      }
+
+      float dist = length(uCamPos - vPos);
+      float fog = smoothstep(55.0, 185.0, dist);
+      vec3 fogCol = mix(vec3(0.04,0.06,0.11), mix(vec3(0.76,0.86,0.95), vec3(0.95,0.70,0.50), golden), uDayFactor);
+      col = mix(col, fogCol, fog * 0.55);
+
+      if (uShowGrid > 0.5 && N.y > 0.85 && vPos.x >= 0.0 && vPos.x <= 17.0 && vPos.z >= 0.0 && vPos.z <= 5.0) {
+        vec2 g = abs(fract(vPos.xz) - 0.5);
+        float ln = max(smoothstep(0.478, 0.495, g.x), smoothstep(0.478, 0.495, g.y));
+        col = mix(col, vec3(0.08, 0.48, 0.92), ln * 0.65);
+      }
+
+      col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+      outColor = vec4(pow(clamp(col,0.0,1.0), vec3(1.0/2.2)), alpha);
+    }`);
+
+  // Cache uniform locations
+  const uLoc = (p, n) => gl.getUniformLocation(p, n);
+  const shLoc = { lightVP: uLoc(shadowProg,'uLightVP'), off: uLoc(shadowProg,'uObjOffset') };
+  const skyLoc = { r:uLoc(skyProg,'uCamRight'), u:uLoc(skyProg,'uCamUp'), f:uLoc(skyProg,'uCamFwd'), thf:uLoc(skyProg,'uTanHalfFov'), asp:uLoc(skyProg,'uAspect'), sun:uLoc(skyProg,'uSunDir'), day:uLoc(skyProg,'uDayFactor'), twi:uLoc(skyProg,'uTwilight') };
+  const mLoc = {
+    vp:uLoc(mainProg,'uVP'), lightVP:uLoc(mainProg,'uLightVP'), off:uLoc(mainProg,'uObjOffset'),
+    cam:uLoc(mainProg,'uCamPos'), sun:uLoc(mainProg,'uSunDir'), day:uLoc(mainProg,'uDayFactor'),
+    twi:uLoc(mainProg,'uTwilight'), intL:uLoc(mainProg,'uIntLightAmt'), luv:uLoc(mainProg,'uLouverAmt'),
+    curt:uLoc(mainProg,'uCurtainAmt'), grid:uLoc(mainProg,'uShowGrid'), skyNE:uLoc(mainProg,'uSkyOpenNE'), skySW:uLoc(mainProg,'uSkyOpenSW'),
+    lights:uLoc(mainProg,'uLights'), lightY:uLoc(mainProg,'uLightYRange'), smap:uLoc(mainProg,'uShadowMap')
+  };
+
+  // ==================== MESH BUILDER ====================
+  class Mesh {
+    constructor() { this.d = []; }
+    tri(a, b, c, col, mat, n=null) {
+      const nm = n || V3.norm(V3.cross(V3.sub(b, a), V3.sub(c, a)));
+      const al = col.length === 4 ? col[3] : 1.0;
+      for (const p of [a, b, c]) this.d.push(p[0],p[1],p[2], nm[0],nm[1],nm[2], col[0],col[1],col[2],al, mat);
+    }
+    quad(a, b, c, d, col, mat, n=null) { this.tri(a,b,c,col,mat,n); this.tri(a,c,d,col,mat,n); }
+    box(x0, y0, z0, x1, y1, z1, col, mat) {
+      if (x1 <= x0 || y1 <= y0 || z1 <= z0) return;
+      this.quad([x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0], col, mat, [0,1,0]);
+      this.quad([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1], col, mat, [0,-1,0]);
+      this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1], col, mat, [0,0,1]);
+      this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0], col, mat, [0,0,-1]);
+      this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1], col, mat, [1,0,0]);
+      this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0], col, mat, [-1,0,0]);
+    }
+    cyl(cx, cz, y0, y1, r, col, mat, segs=12) {
+      for (let i=0; i<segs; i++) {
+        const a0=2*Math.PI*i/segs, a1=2*Math.PI*(i+1)/segs;
+        const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+        const p00=[cx+r*c0,y0,cz+r*s0], p10=[cx+r*c1,y0,cz+r*s1], p11=[cx+r*c1,y1,cz+r*s1], p01=[cx+r*c0,y1,cz+r*s0];
+        this.quad(p00,p01,p11,p10, col, mat);
+        this.tri([cx,y1,cz],p11,p01, col, mat, [0,1,0]);
+        this.tri([cx,y0,cz],p00,p10, col, mat, [0,-1,0]);
+      }
+    }
+    cylX(cy, cz, x0, x1, r, col, mat, segs=16) {
+      for (let i=0; i<segs; i++) {
+        const a0=2*Math.PI*i/segs, a1=2*Math.PI*(i+1)/segs;
+        const c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+        const p00=[x0,cy+r*c0,cz+r*s0], p10=[x0,cy+r*c1,cz+r*s1], p11=[x1,cy+r*c1,cz+r*s1], p01=[x1,cy+r*c0,cz+r*s0];
+        this.quad(p00,p10,p11,p01, col, mat);
+        this.tri([x1,cy,cz],p01,p11, col, mat, [1,0,0]);
+        this.tri([x0,cy,cz],p10,p00, col, mat, [-1,0,0]);
+      }
+    }
+    sphere(cx, cy, cz, rx, ry, rz, col, mat, segs=10, rings=6) {
+      const pt = (th, ph) => [cx + rx*Math.sin(th)*Math.cos(ph), cy + ry*Math.cos(th), cz + rz*Math.sin(th)*Math.sin(ph)];
+      for (let r=0; r<rings; r++) {
+        const t0=Math.PI*r/rings, t1=Math.PI*(r+1)/rings;
+        for (let s=0; s<segs; s++) {
+          const p0=2*Math.PI*s/segs, p1=2*Math.PI*(s+1)/segs;
+          const v00=pt(t0,p0), v10=pt(t1,p0), v11=pt(t1,p1), v01=pt(t0,p1);
+          if (r < rings-1) this.tri(v00, v11, v10, col, mat);
+          if (r > 0) this.tri(v00, v01, v11, col, mat);
+        }
+      }
+    }
+    glassX(x, y0, z0, y1, z1, col, mat=9) {
+      this.quad([x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0], col, mat, [-1,0,0]);
+      this.quad([x,y0,z1],[x,y0,z0],[x,y1,z0],[x,y1,z1], col, mat, [1,0,0]);
+    }
+    glassZ(z, x0, y0, x1, y1, col, mat=9) {
+      this.quad([x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z], col, mat, [0,0,1]);
+      this.quad([x1,y0,z],[x0,y0,z],[x0,y1,z],[x1,y1,z], col, mat, [0,0,-1]);
+    }
+    glassY(y, x0, z0, x1, z1, col, mat=9) {
+      this.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0], col, mat, [0,1,0]);
+      this.quad([x0,y,z0],[x1,y,z0],[x1,y,z1],[x0,y,z1], col, mat, [0,-1,0]);
+    }
+    toBuf() {
+      const arr = new Float32Array(this.d);
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      const st = 11*4;
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,st,0);
+      gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,st,12);
+      gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.FLOAT,false,st,24);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,1,gl.FLOAT,false,st,40);
+      gl.bindVertexArray(null);
+      return { vao, vbo, count: arr.length/11 };
+    }
+  }
+  function freeBuf(b) { if (b) { gl.deleteBuffer(b.vbo); gl.deleteVertexArray(b.vao); } }
+
+  // ==================== CURATED WARM MINIMALIST PALETTE ====================
+  const C_WALL   = [0.96, 0.95, 0.92];
+  const C_CEIL   = [0.98, 0.98, 0.97];
+  const C_ATR_W  = [0.99, 0.99, 0.98];
+  const C_STONE  = [0.85, 0.81, 0.74]; // Warm travertine limestone facade
+  const C_EXT    = [0.94, 0.92, 0.88];
+  const C_BRONZE = [0.20, 0.17, 0.15]; // Deep warm bronze aluminum
+  const C_BRASS  = [0.78, 0.62, 0.34]; // Champagne brushed brass
+  const C_TILE   = [0.90, 0.87, 0.82]; // Sand beige porcelain
+  const C_WOOD   = [0.72, 0.56, 0.39]; // Natural honey oak
+  const C_WALNUT = [0.40, 0.27, 0.17]; // Rich walnut
+  const C_SOFFIT = [0.58, 0.41, 0.26]; // Warm wood balcony soffit
+  const C_MARBLE = [0.94, 0.93, 0.90]; // Veined white marble
+  const C_BATH   = [0.86, 0.85, 0.82]; // Warm travertine bath tile
+  const C_TERR   = [0.68, 0.66, 0.62];
+  const C_ROAD   = [0.18, 0.19, 0.21];
+  const C_WALK   = [0.78, 0.77, 0.74];
+  const C_ALLEY  = [0.68, 0.69, 0.68];
+  const C_LEAF1  = [0.18, 0.44, 0.19];
+  const C_LEAF2  = [0.25, 0.54, 0.23];
+  const C_LEAF3  = [0.14, 0.36, 0.16];
+  const C_TRUNK  = [0.35, 0.25, 0.17];
+  const C_SOIL   = [0.24, 0.18, 0.14];
+  const C_GLASS  = [0.74, 0.87, 0.93, 0.22];
+  const C_GLASS_C= [0.86, 0.93, 0.96, 0.14];
+  const C_GLASS_R= [0.72, 0.86, 0.92, 0.26];
+  const C_GLASS_T= [0.45, 0.36, 0.28, 0.34]; // Tinted wardrobe glass
+  const C_GLASS_F= [0.90, 0.94, 0.96, 0.68]; // Frosted privacy bathroom glass
+  const C_SHEER  = [0.97, 0.96, 0.94, 0.44]; // Sheer voile curtain
+  const C_FIRE   = [0.72, 0.20, 0.18];
+  const C_BED    = [0.95, 0.93, 0.90];
+  const C_LINEN  = [0.84, 0.79, 0.72];
+  const C_TERRA  = [0.72, 0.39, 0.27]; // Warm terracotta accent
+  const C_SAGE   = [0.54, 0.64, 0.54]; // Soft sage accent
+  const C_SLATE  = [0.42, 0.50, 0.60]; // Soft blue-grey accent
+  const C_SOFA   = [0.86, 0.83, 0.78]; // Cream bouclé
+  const C_RUG    = [0.80, 0.76, 0.70];
+  const C_WHITE  = [0.97, 0.97, 0.97];
+  const C_STEEL  = [0.74, 0.77, 0.80];
+  const C_WATER  = [0.68, 0.86, 0.90, 0.78];
+  const C_SOLAR  = [0.08, 0.14, 0.28];
+  const C_LED    = [1.00, 0.92, 0.76];
+  const C_EXIT   = [0.16, 0.90, 0.38];
+  const C_YELLOW = [0.94, 0.74, 0.14];
+  const C_DARK   = [0.08, 0.09, 0.11];
+
+  const LEVELS = [
+    { id: 'T1',   short:'T1', label:'Tầng 1',    y: 0.0,  h: 3.3 },
+    { id: 'LUNG', short:'L',  label:'Tầng Lửng', y: 3.3,  h: 2.6 },
+    { id: 'T2',   short:'T2', label:'Tầng 2',    y: 5.9,  h: 3.1 },
+    { id: 'T3',   short:'T3', label:'Tầng 3',    y: 9.0,  h: 3.1 },
+    { id: 'T4',   short:'T4', label:'Tầng 4',    y: 12.1, h: 3.1 },
+    { id: 'T5',   short:'T5', label:'Tầng 5',    y: 15.2, h: 3.1 },
+    { id: 'T6',   short:'T6', label:'Tầng 6',    y: 18.3, h: 3.2 },
+    { id: 'TUM',  short:'Tm', label:'Tầng Tum',  y: 21.5, h: 2.5 },
+  ];
+  const ROOF_Y = 24.0;
+  const EYE_H = 1.60;
+  const op = new Mesh();
+  const gls = new Mesh();
+  const lights = [];
+  function addLight(x, y, z, rad, y0, y1, fixture=true) {
+    lights.push({ pos: [x, y, z, rad], yr: [y0, y1] });
+    if (fixture) op.cyl(x, z, y - 0.015, y + 0.01, 0.075, C_LED, 10, 10);
+  }
+  function addPendant(x, z, yCeil, yBulb, r=0.14) {
+    op.cyl(x, z, yBulb + r, yCeil, 0.008, C_BRONZE, 5, 6);
+    op.cyl(x, z, yBulb + r*0.7, yBulb + r*1.1, r*0.45, C_BRASS, 17, 10);
+    op.sphere(x, yBulb, z, r, r*0.92, r, C_LED, 10, 10, 6);
+  }
+
+  // ==================== FURNITURE & ARCHITECTURAL PROP HELPERS ====================
+  function addTree(tx, tz, y0, h, r) {
+    op.cyl(tx, tz, y0, y0 + h*0.56, 0.13, C_TRUNK, 4, 8);
+    op.sphere(tx, y0 + h*0.74, tz, r, r*0.78, r, C_LEAF1, 7);
+    op.sphere(tx + r*0.44, y0 + h*0.64, tz + r*0.30, r*0.68, r*0.56, r*0.68, C_LEAF2, 7);
+    op.sphere(tx - r*0.40, y0 + h*0.66, tz - r*0.34, r*0.64, r*0.54, r*0.64, C_LEAF3, 7);
+  }
+  function addPotPlant(x, y, z, h=1.1, r=0.22) {
+    op.cyl(x, z, y, y + 0.34, r*0.75, C_STONE, 6, 10);
+    op.cyl(x, z, y + 0.32, y + 0.35, r*0.68, C_SOIL, 1, 8);
+    op.cyl(x, z, y + 0.34, y + h*0.65, 0.025, C_TRUNK, 4, 6);
+    op.sphere(x, y + h*0.76, z, r*1.35, r*1.45, r*1.35, C_LEAF1, 7, 8, 5);
+    op.sphere(x + r*0.5, y + h*0.65, z - r*0.4, r*0.85, r*0.9, r*0.85, C_LEAF2, 7, 8, 5);
+  }
+  function addShrubRow(x0, z0, x1, z1, y0, h=0.42) {
+    op.box(x0, y0, z0, x1, y0 + 0.05, z1, C_SOIL, 1);
+    const nx = Math.max(1, Math.round((x1 - x0) / 0.30));
+    const nz = Math.max(1, Math.round((z1 - z0) / 0.30));
+    const cols = [C_LEAF1, C_LEAF2, C_LEAF3];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const seed = (i * 37 + j * 17 + Math.round(x0 * 10 + z0 * 10)) & 15;
+      const cx = x0 + (i + 0.5) * (x1 - x0) / nx + ((seed % 3) - 1) * 0.03;
+      const cz = z0 + (j + 0.5) * (z1 - z0) / nz + (((seed >> 2) % 3) - 1) * 0.03;
+      const scaleH = 0.82 + (seed / 15) * 0.42;
+      const scaleR = 0.88 + ((seed * 5) % 13) / 13 * 0.28;
+      op.sphere(cx, y0 + h * 0.48 * scaleH, cz, 0.20 * scaleR, h * 0.56 * scaleH, 0.20 * scaleR, cols[(i + j + seed) % 3], 7, 8, 5);
+    }
+  }
+  function addChair(cx, y, cz, dirX, dirZ, seatCol=C_LINEN) {
+    // dir points toward where the sitter faces (backrest is opposite)
+    const w = 0.21, hS = 0.45, hB = 0.82;
+    for (const [dx, dz] of [[-w,-w],[w,-w],[-w,w],[w,w]]) op.cyl(cx+dx*0.82, cz+dz*0.82, y, y+hS-0.02, 0.018, C_WALNUT, 4, 6);
+    op.box(cx-w, y+hS-0.04, cz-w, cx+w, y+hS+0.02, cz+w, seatCol, 13);
+    if (Math.abs(dirZ) > 0.5) {
+      const bz = cz - dirZ * (w - 0.025);
+      op.box(cx-w, y+hS+0.08, bz-0.025, cx+w, y+hB, bz+0.025, seatCol, 13);
+      op.cyl(cx-w*0.8, bz, y+hS, y+hS+0.12, 0.016, C_WALNUT, 4, 6);
+      op.cyl(cx+w*0.8, bz, y+hS, y+hS+0.12, 0.016, C_WALNUT, 4, 6);
+    } else {
+      const bx = cx - dirX * (w - 0.025);
+      op.box(bx-0.025, y+hS+0.08, cz-w, bx+0.025, y+hB, cz+w, seatCol, 13);
+      op.cyl(bx, cz-w*0.8, y+hS, y+hS+0.12, 0.016, C_WALNUT, 4, 6);
+      op.cyl(bx, cz+w*0.8, y+hS, y+hS+0.12, 0.016, C_WALNUT, 4, 6);
+    }
+  }
+  function addOfficeChair(cx, y, cz, dirX, dirZ) {
+    op.cyl(cx, cz, y + 0.03, y + 0.08, 0.24, C_BRONZE, 5, 8);
+    op.cyl(cx, cz, y + 0.08, y + 0.44, 0.03, C_BRONZE, 5, 8);
+    op.box(cx-0.23, y+0.44, cz-0.22, cx+0.23, y+0.50, cz+0.22, C_DARK, 13);
+    if (Math.abs(dirZ) > 0.5) {
+      const bz = cz - dirZ * 0.20;
+      op.box(cx-0.22, y+0.52, bz-0.025, cx+0.22, y+0.96, bz+0.025, C_DARK, 13);
+    } else {
+      const bx = cx - dirX * 0.20;
+      op.box(bx-0.025, y+0.52, cz-0.22, bx+0.025, y+0.96, cz+0.22, C_DARK, 13);
+    }
+  }
+  function addDesk(x0, y, z0, x1, z1, monitors=1, faceDir='Z') {
+    const ht = 0.74;
+    op.box(x0, y + ht - 0.035, z0, x1, y + ht, z1, C_WOOD, 4);
+    if ((z1 - z0) > (x1 - x0)) {
+      // Desk spans Z (user sits facing +/-X): put legs at Z ends for knee clearance
+      op.box(x0+0.05, y, z0+0.04, x1-0.05, y+ht-0.035, z0+0.09, C_BRONZE, 5);
+      op.box(x0+0.05, y, z1-0.09, x1-0.05, y+ht-0.035, z1-0.04, C_BRONZE, 5);
+    } else {
+      op.box(x0+0.04, y, z0+0.05, x0+0.09, y+ht-0.035, z1-0.05, C_BRONZE, 5);
+      op.box(x1-0.09, y, z0+0.05, x1-0.04, y+ht-0.035, z1-0.05, C_BRONZE, 5);
+    }
+    const cx = (x0+x1)/2, cz = (z0+z1)/2;
+    for (let m = 0; m < monitors; m++) {
+      const off = (m - (monitors-1)/2) * 0.56;
+      if (faceDir === 'Z') {
+        op.box(cx+off-0.03, y+ht, cz-0.16, cx+off+0.03, y+ht+0.14, cz-0.12, C_BRONZE, 5);
+        op.box(cx+off-0.25, y+ht+0.12, cz-0.15, cx+off+0.25, y+ht+0.42, cz-0.12, C_DARK, 5);
+        op.box(cx+off-0.23, y+ht+0.14, cz-0.118, cx+off+0.23, y+ht+0.40, cz-0.115, [0.22,0.34,0.48], 19);
+      } else if (faceDir === '-Z') {
+        op.box(cx+off-0.03, y+ht, cz+0.12, cx+off+0.03, y+ht+0.14, cz+0.16, C_BRONZE, 5);
+        op.box(cx+off-0.25, y+ht+0.12, cz+0.12, cx+off+0.25, y+ht+0.42, cz+0.15, C_DARK, 5);
+        op.box(cx+off-0.23, y+ht+0.14, cz+0.115, cx+off+0.23, y+ht+0.40, cz+0.118, [0.22,0.34,0.48], 19);
+      } else {
+        op.box(cx+0.14, y+ht, cz+off-0.03, cx+0.18, y+ht+0.14, cz+off+0.03, C_BRONZE, 5);
+        op.box(cx+0.15, y+ht+0.12, cz+off-0.26, cx+0.18, y+ht+0.44, cz+off+0.26, C_DARK, 5);
+        op.box(cx+0.145, y+ht+0.14, cz+off-0.24, cx+0.148, y+ht+0.42, cz+off+0.24, [0.22,0.34,0.48], 19);
+      }
+    }
+  }
+  function addBed(x0, y, z0, x1, z1, headAt='left', accentCol=C_TERRA) {
+    // Platform base + mattress + duvet + pillows + headboard
+    op.box(x0-0.06, y, z0-0.06, x1+0.06, y+0.24, z1+0.06, C_WALNUT, 4);
+    op.box(x0, y+0.24, z0, x1, y+0.48, z1, C_BED, 13);
+    const cz = (z0+z1)/2, hw = (z1-z0)/2;
+    if (headAt === 'left') {
+      op.box(x0-0.08, y, z0-0.12, x0+0.04, y+1.18, z1+0.12, C_LINEN, 13);
+      op.box(x0+0.58, y+0.22, z0-0.02, x1+0.02, y+0.54, z1+0.02, accentCol, 13);
+      op.box(x0+0.56, y+0.49, z0-0.01, x0+0.88, y+0.56, z1+0.01, C_BED, 13);
+      op.box(x0+0.10, y+0.48, cz-hw*0.78, x0+0.46, y+0.62, cz-0.06, C_WHITE, 13);
+      op.box(x0+0.10, y+0.48, cz+0.06, x0+0.46, y+0.62, cz+hw*0.78, C_WHITE, 13);
+    } else if (headAt === 'right') {
+      op.box(x1-0.04, y, z0-0.12, x1+0.08, y+1.18, z1+0.12, C_LINEN, 13);
+      op.box(x0-0.02, y+0.22, z0-0.02, x1-0.58, y+0.54, z1+0.02, accentCol, 13);
+      op.box(x1-0.88, y+0.49, z0-0.01, x1-0.56, y+0.56, z1+0.01, C_BED, 13);
+      op.box(x1-0.46, y+0.48, cz-hw*0.78, x1-0.10, y+0.62, cz-0.06, C_WHITE, 13);
+      op.box(x1-0.46, y+0.48, cz+0.06, x1-0.10, y+0.62, cz+hw*0.78, C_WHITE, 13);
+    } else { // top (-Z)
+      const cx = (x0+x1)/2, lw = (x1-x0)/2;
+      op.box(x0-0.12, y, z0-0.08, x1+0.12, y+1.18, z0+0.04, C_LINEN, 13);
+      op.box(x0-0.02, y+0.22, z0+0.58, x1+0.02, y+0.54, z1+0.02, accentCol, 13);
+      op.box(x0-0.01, y+0.49, z0+0.56, x1+0.01, y+0.56, z0+0.88, C_BED, 13);
+      op.box(cx-lw*0.78, y+0.48, z0+0.10, cx-0.06, y+0.62, z0+0.46, C_WHITE, 13);
+      op.box(cx+0.06, y+0.48, z0+0.10, cx+lw*0.78, y+0.62, z0+0.46, C_WHITE, 13);
+    }
+  }
+  function addBathtub(x0, y, z0, x1, z1, h=0.56, grabBar=false) {
+    // Hollow soaking tub with water & brass freestanding filler
+    const rim = 0.08;
+    op.box(x0, y, z0, x1, y+0.14, z1, C_WHITE, 11);
+    op.box(x0, y+0.14, z0, x1, y+h, z0+rim, C_WHITE, 11);
+    op.box(x0, y+0.14, z1-rim, x1, y+h, z1, C_WHITE, 11);
+    op.box(x0, y+0.14, z0+rim, x0+rim, y+h, z1-rim, C_WHITE, 11);
+    op.box(x1-rim, y+0.14, z0+rim, x1, y+h, z1-rim, C_WHITE, 11);
+    gls.glassY(y + h - 0.14, x0+rim, z0+rim, x1-rim, z1-rim, C_WATER, 18);
+    // Brass filler spout
+    const fx = x0 + 0.18, fz = (z0+z1)/2;
+    op.cyl(fx, fz, y+h, y+h+0.22, 0.02, C_BRASS, 17, 8);
+    op.box(fx, y+h+0.18, fz-0.015, fx+0.18, y+h+0.22, fz+0.015, C_BRASS, 17);
+    if (grabBar) {
+      op.cyl(x0 + 0.35, z0 - 0.06, y + h + 0.25, y + h + 0.29, 0.018, C_STEEL, 5, 8);
+      op.box(x0 + 0.25, y + h + 0.24, z0 - 0.07, x1 - 0.35, y + h + 0.28, z0 - 0.04, C_STEEL, 5);
+    }
+  }
+  function addToilet(cx, y, cz, faceZ=1) {
+    const tz0 = cz - 0.28*faceZ, tz1 = cz - 0.12*faceZ;
+    op.box(cx-0.19, y, Math.min(tz0,tz1), cx+0.19, y+0.78, Math.max(tz0,tz1), C_WHITE, 11);
+    op.cyl(cx, cz+0.10*faceZ, y, y+0.40, 0.19, C_WHITE, 11, 12);
+    op.cyl(cx, cz+0.10*faceZ, y+0.40, y+0.43, 0.20, C_BED, 11, 12);
+  }
+  function addVanity(x0, y, z0, x1, z1, bowls=1, mirrorBackZ=true) {
+    op.box(x0, y+0.32, z0, x1, y+0.78, z1, C_WOOD, 15);
+    op.box(x0-0.01, y+0.78, z0-0.01, x1+0.01, y+0.83, z1+0.01, C_MARBLE, 16);
+    const cz = (z0+z1)/2;
+    for (let i=0; i<bowls; i++) {
+      const bx = x0 + (i+0.5)*(x1-x0)/bowls;
+      op.cyl(bx, cz, y+0.83, y+0.95, 0.20, C_WHITE, 11, 14);
+      op.cyl(bx, cz + (mirrorBackZ ? 0.20 : -0.20), y+0.83, y+1.06, 0.016, C_BRASS, 17, 8);
+    }
+    const mz = mirrorBackZ ? z1 - 0.03 : z0 + 0.03;
+    op.box(x0+0.08, y+1.16, mz-0.02, x1-0.08, y+1.98, mz+0.02, C_LED, 10); // backlit halo
+    op.box(x0+0.12, y+1.20, mz + (mirrorBackZ ? -0.025 : 0.01), x1-0.12, y+1.94, mz + (mirrorBackZ ? -0.01 : 0.025), [0.80,0.88,0.92], 11);
+  }
+  function addArt(x0, y0, z0, x1, y1, z1, col=C_TERRA) {
+    op.box(x0, y0, z0, x1, y1, z1, C_BRONZE, 5);
+    const isZ = (z1 - z0) < 0.08;
+    if (isZ) {
+      op.box(x0+0.05, y0+0.05, z0-0.005, x1-0.05, y1-0.05, z1+0.005, C_BED, 19);
+      op.box(x0+0.16, y0+0.16, z0-0.008, (x0+x1)/2+0.05, y1-0.18, z1+0.008, col, 19);
+    } else {
+      op.box(x0-0.005, y0+0.05, z0+0.05, x1+0.005, y1-0.05, z1-0.05, C_BED, 19);
+      op.box(x0-0.008, y0+0.16, z0+0.16, x1+0.008, y1-0.18, (z0+z1)/2+0.05, col, 19);
+    }
+  }
+  function addCar(cx, cz, bodyCol, dirZ=1) {
+    op.box(cx-0.88, -0.02, cz-2.15, cx+0.88, 0.64, cz+2.15, bodyCol, 5);
+    op.box(cx-0.78, 0.64, cz-1.05, cx+0.78, 1.24, cz+0.95, bodyCol, 5);
+    gls.glassX(cx-0.79, 0.68, cz-0.92, 1.18, cz+0.82, [0.25,0.35,0.44,0.68]);
+    gls.glassX(cx+0.79, 0.68, cz-0.92, 1.18, cz+0.82, [0.25,0.35,0.44,0.68]);
+    const fz = dirZ > 0 ? cz + 2.155 : cz - 2.155;
+    const bz = dirZ > 0 ? cz - 2.155 : cz + 2.155;
+    op.box(cx-0.72, 0.34, fz-0.01, cx-0.36, 0.50, fz+0.01, C_LED, 10);
+    op.box(cx+0.36, 0.34, fz-0.01, cx+0.72, 0.50, fz+0.01, C_LED, 10);
+    op.box(cx-0.72, 0.34, bz-0.01, cx-0.36, 0.50, bz+0.01, [0.95,0.18,0.16], 10);
+    op.box(cx+0.36, 0.34, bz-0.01, cx+0.72, 0.50, bz+0.01, [0.95,0.18,0.16], 10);
+    for (const [wx, wz] of [[-0.86,-1.35],[0.86,-1.35],[-0.86,1.35],[0.86,1.35]]) {
+      op.box(cx+wx-0.12, -0.20, cz+wz-0.30, cx+wx+0.12, 0.28, cz+wz+0.30, C_DARK, 2);
+    }
+  }
+
+  // ==================== GROUND, STREET (12m) & FIRE ALLEY (3.5m) ====================
+  op.box(-80, -0.35, -80, 110, -0.25, 90, [0.56, 0.58, 0.54], 6);
+  // SW Rear fire alley (X=-3.5..0)
+  op.box(-3.5, -0.25, -45, 0.0, -0.08, 55, C_ALLEY, 6);
+  for (let z = -30; z < 40; z += 6) op.box(-1.82, -0.078, z, -1.68, -0.075, z + 3, C_YELLOW, 1);
+  // NE Front street: 2m sidewalk + 4m lane 1 + 4m lane 2 + 2m sidewalk
+  op.box(16.0, -0.25, -50, 18.0, -0.05, 60, C_WALK, 3);
+  op.box(17.92, -0.20, -50, 18.04, -0.03, 60, [0.60,0.60,0.58], 6);
+  op.box(18.0, -0.25, -50, 26.0, -0.20, 60, C_ROAD, 2);
+  op.box(26.0, -0.25, -50, 28.0, -0.05, 60, C_WALK, 3);
+  op.box(25.96, -0.20, -50, 26.08, -0.03, 60, [0.60,0.60,0.58], 6);
+  // Double yellow centerline at X=22.0
+  op.box(21.90, -0.195, -48, 21.97, -0.192, 58, C_YELLOW, 1);
+  op.box(22.03, -0.195, -48, 22.10, -0.192, 58, C_YELLOW, 1);
+  // Lane arrows
+  for (let z = -32; z <= 42; z += 14) {
+    op.box(19.92, -0.195, z, 20.08, -0.192, z + 2.4, C_WHITE, 1);
+    op.tri([19.65,-0.192,z],[20.35,-0.192,z],[20.0,-0.192,z-0.9], C_WHITE, 1, [0,1,0]);
+    op.box(23.92, -0.195, z, 24.08, -0.192, z + 2.4, C_WHITE, 1);
+    op.tri([23.65,-0.192,z+2.4],[24.35,-0.192,z+2.4],[24.0,-0.192,z+3.3], C_WHITE, 1, [0,1,0]);
+  }
+  // Zebra crosswalk at Z = -12
+  for (let zx = 18.4; zx < 25.6; zx += 0.9) op.box(zx, -0.194, -13.2, zx + 0.48, -0.190, -10.8, C_WHITE, 1);
+  // Street trees & lamps — ZERO pole or tree in front of our lot Z = -4..+9!
+  for (const tz of [-20, -9, 13.5, 25]) addTree(17.15, tz, -0.05, 5.2, 1.32);
+  for (const tz of [-17, -6, 22, 33]) addTree(26.85, tz, -0.05, 5.4, 1.38);
+  function addStreetLamp(lx, lz, armDir) {
+    op.cyl(lx, lz, -0.05, 6.4, 0.07, C_BRONZE, 5, 8);
+    op.box(Math.min(lx, lx + armDir*1.3), 6.28, lz-0.06, Math.max(lx, lx + armDir*1.3), 6.40, lz+0.06, C_BRONZE, 5);
+    op.box(lx + armDir*1.0, 6.20, lz-0.12, lx + armDir*1.35, 6.29, lz+0.12, C_LED, 10);
+  }
+  // Placed cleanly outside our lot Z=0..5!
+  for (const lz of [-11.5, 16.5]) addStreetLamp(17.65, lz, 1);
+  for (const lz of [-4.5, 20.5]) addStreetLamp(26.35, lz, -1);
+  addCar(23.9, 26.5, [0.22, 0.28, 0.36], 1);
+  addCar(20.0, -19.5, [0.76, 0.78, 0.80], -1);
+
+  // ==================== HOUSE SHELL & DESIGNER FACADE ====================
+  function slabRect(x0, z0, x1, z1, y0, y1, col, mat) {
+    op.box(x0, y0, z0, x1, y1, z1, col, mat);
+    if (y0 > 0.5) op.quad([x0,y0-0.004,z0],[x1,y0-0.004,z0],[x1,y0-0.004,z1],[x0,y0-0.004,z1], C_CEIL, 1, [0,-1,0]);
+  }
+  function buildSlab(yTop, thick, hasAtrium, isLung, isTumRoof) {
+    const y0 = yTop - thick;
+    const xMax = isLung ? 9.77 : (isTumRoof ? 7.40 : 16.0);
+    slabRect(0, 0, 2.02, 1.87, y0, yTop, C_BATH, 14);
+    slabRect(0, 1.87, 3.62, 2.82, y0, yTop, C_TILE, 3);
+    if (yTop <= 0.05 || isTumRoof) slabRect(0, 2.82, 3.62, 5.0, y0, yTop, C_TILE, 3);
+    else slabRect(0, 4.78, 3.62, 5.0, y0, yTop, C_TILE, 3);
+    slabRect(3.62, 0, 4.92, 5.0, y0, yTop, C_TILE, 3);
+    if (isTumRoof) { slabRect(4.92, 0, 7.40, 5.0, y0, yTop, C_TERR, 6); return; }
+    const isWood = (yTop > 8.9 && yTop < 18.0);
+    const fCol = yTop > 21.0 ? C_TERR : (isWood ? C_WOOD : C_TILE);
+    const fMat = yTop > 21.0 ? 6 : (isWood ? 8 : 3);
+    if (!hasAtrium) {
+      slabRect(4.92, 0, xMax, 5.0, y0, yTop, fCol, fMat);
+    } else {
+      slabRect(4.92, 0, 8.72, 5.0, y0, yTop, fCol, fMat);
+      slabRect(8.72, 0, 11.52, 0.22, y0, yTop, C_WALL, 1);
+      slabRect(8.72, 1.62, 11.52, 5.0, y0, yTop, fCol, fMat);
+      slabRect(11.52, 0, 16.0, 5.0, y0, yTop, fCol, fMat);
+    }
+    if (Math.abs(yTop - 9.0) < 0.05) {
+      op.box(8.72, yTop-0.008, 1.62, 11.52, yTop+0.006, 3.78, C_BATH, 14);
+      op.box(8.72, y0, 0.22, 11.52, yTop - 0.02, 1.62, C_TERR, 6); // atrium bottom
+    }
+    if (Math.abs(yTop - 12.1) < 0.05) op.box(4.92, yTop-0.008, 0.22, 8.72, yTop+0.006, 3.48, C_BATH, 14);
+    if (Math.abs(yTop - 15.2) < 0.05) {
+      op.box(8.72, yTop-0.008, 1.62, 10.52, yTop+0.006, 3.78, C_BATH, 14);
+      op.box(11.52, yTop-0.008, 0.22, 13.32, yTop+0.006, 2.12, C_BATH, 14);
+    }
+  }
+
+  // Party walls
+  op.box(0, -0.25, 0, 7.40, ROOF_Y, 0.22, C_WALL, 1);
+  op.box(7.40, -0.25, 0, 16.0, 21.5, 0.22, C_WALL, 1);
+  op.box(7.40, 21.5, 0, 16.0, 22.6, 0.22, C_EXT, 1);
+  op.box(0, -0.25, 4.78, 7.40, ROOF_Y, 5.0, C_WALL, 1);
+  op.box(7.40, -0.25, 4.78, 16.0, 21.5, 5.0, C_WALL, 1);
+  op.box(7.40, 21.5, 4.78, 16.0, 22.6, 5.0, C_EXT, 1);
+
+  // Designer NE Facade framing piers (warm travertine stone at T1+Lửng, sculpted off-white limestone ribbon T2..Tum!)
+  op.box(15.72, -0.05, 0, 16.18, 5.90, 0.28, C_STONE, 6);
+  op.box(15.72, -0.05, 4.72, 16.18, 5.90, 5.00, C_STONE, 6);
+  op.box(15.96, 3.08, 0.28, 16.14, 3.52, 4.72, C_BRONZE, 5); // sleek shop signage fascia
+  op.box(16.14, 3.24, 0.70, 16.16, 3.34, 3.30, C_LED, 10);   // minimalist glowing light accent
+  // Vertical double-height sculptural side ribbons alternating depth on T2..T6
+  op.box(15.96, 5.90, 0, 16.45, 24.0, 0.24, C_EXT, 1);
+  op.box(15.96, 5.90, 4.76, 16.45, 24.0, 5.00, C_EXT, 1);
+  // Floating architectural crown frame on Tum front (X=15.9..16.7, Y=23.72..24.0)
+  op.box(15.85, 23.72, 0, 16.65, 24.0, 5.0, C_EXT, 1);
+  op.box(15.95, 23.70, 0.24, 16.55, 23.73, 4.76, C_SOFFIT, 15);
+  op.box(16.56, 23.69, 0.28, 16.61, 23.72, 4.72, C_LED, 10);
+  // Slender bronze crown columns at Z=0.22 and Z=4.78
+  op.box(16.42, 21.5, 0.10, 16.54, 23.72, 0.22, C_BRONZE, 5);
+  op.box(16.42, 21.5, 4.78, 16.54, 23.72, 4.90, C_BRONZE, 5);
+
+  // Atrium white reflective strip & raised hollow skylight lantern (+24.55m)
+  op.box(8.72, 9.0, 0.22, 11.52, 24.0, 0.25, C_ATR_W, 1);
+  op.box(8.72, 21.5, 0.22, 11.52, 24.0, 0.34, C_ATR_W, 1);
+  gls.glassX(8.72, 21.5, 0.22, 24.0, 1.62, C_GLASS_C);
+  gls.glassX(11.52, 21.5, 0.22, 24.0, 1.62, C_GLASS_C);
+  gls.glassZ(1.62, 8.72, 21.5, 11.52, 24.0, C_GLASS_C);
+  for (const [cx, cz] of [[8.78,0.28],[11.46,0.28],[8.78,1.56],[11.46,1.56]]) op.box(cx-0.04, 24.0, cz-0.04, cx+0.04, 24.55, cz+0.04, C_BRONZE, 5);
+  op.box(8.45, 24.50, 0.05, 11.78, 24.58, 0.14, C_BRONZE, 5);
+  op.box(8.45, 24.50, 1.71, 11.78, 24.58, 1.80, C_BRONZE, 5);
+  op.box(8.45, 24.50, 0.14, 8.54, 24.58, 1.71, C_BRONZE, 5);
+  op.box(11.69, 24.50, 0.14, 11.78, 24.58, 1.71, C_BRONZE, 5);
+  op.box(10.08, 24.50, 0.14, 10.14, 24.56, 1.71, C_BRONZE, 5);
+  gls.glassY(24.54, 8.54, 0.14, 11.69, 1.71, [0.85, 0.94, 0.98, 0.22]);
+
+  // Rear SW wall (X=0..0.22)
+  op.box(0, -0.25, 0, 0.22, ROOF_Y, 0.55, C_EXT, 1);
+  op.box(0, -0.25, 1.55, 0.22, ROOF_Y, 1.87, C_EXT, 1);
+  op.box(0, -0.25, 2.82, 0.22, ROOF_Y, 3.00, C_EXT, 1);
+  op.box(0, -0.25, 4.60, 0.22, ROOF_Y, 5.00, C_EXT, 1);
+
+  // Glass elevator shaft (X=2.02..3.62, Z=0.22..1.87, Y=0..24.0)
+  for (const [cx, cz] of [[2.06,0.26],[3.58,0.26],[2.06,1.83],[3.58,1.83]]) op.box(cx-0.045, 0, cz-0.045, cx+0.045, ROOF_Y, cz+0.045, C_BRONZE, 5);
+  gls.glassZ(1.85, 2.04, 0, 3.60, ROOF_Y, C_GLASS_C);
+  gls.glassX(2.04, 0, 0.24, ROOF_Y, 1.85, C_GLASS_C);
+  // Front shaft side jambs (leaving clear 0.80m doorway Z=0.64..1.44!)
+  op.box(3.56, 0, 0.24, 3.64, ROOF_Y, 0.64, C_BRONZE, 5);
+  op.box(3.56, 0, 1.44, 3.64, ROOF_Y, 1.85, C_BRONZE, 5);
+
+  function addRailX(x0, y0, z, x1, y1, r=0.022, col=C_BRASS, mat=17) {
+    // Sloped rectangular handrail along X-Y plane at constant Z
+    const p0a=[x0,y0-r,z-r], p0b=[x0,y0-r,z+r], p0c=[x0,y0+r,z+r], p0d=[x0,y0+r,z-r];
+    const p1a=[x1,y1-r,z-r], p1b=[x1,y1-r,z+r], p1c=[x1,y1+r,z+r], p1d=[x1,y1+r,z-r];
+    op.quad(p0d,p0c,p1c,p1d, col, mat); // top
+    op.quad(p0b,p0a,p1a,p1b, col, mat); // bottom
+    op.quad(p0c,p0b,p1b,p1c, col, mat); // +Z
+    op.quad(p0a,p0d,p1d,p1a, col, mat); // -Z
+  }
+  function buildUStair(y0, y1) {
+    const h = y1 - y0, yMid = y0 + h * 0.5;
+    const steps = 9, landX = 1.22, run = (3.62 - landX) / steps, rise = (h * 0.5) / steps;
+    // Mid-landing: crisp white slab + honey-oak deck + brass nosing
+    op.box(0.22, yMid - 0.16, 2.82, landX, yMid - 0.036, 4.78, C_CEIL, 1);
+    op.box(0.22, yMid - 0.036, 2.82, landX + 0.018, yMid, 4.78, C_WOOD, 8);
+    op.box(landX - 0.01, yMid - 0.044, 2.84, landX + 0.016, yMid - 0.034, 4.76, C_LED, 10);
+    // Warm mid-landing wall sconce & rear window safety rail (SW glass)
+    op.box(0.22, yMid + 1.65, 3.74, 0.27, yMid + 2.02, 3.86, C_LED, 10);
+    op.box(0.22, yMid + 1.00, 2.84, 0.26, yMid + 1.04, 4.76, C_BRASS, 17);
+    for (let i = 0; i < steps; i++) {
+      // Flight 1 (right, Z=3.84..4.78): white riser + overhanging oak tread + warm LED nose strip
+      const x1a = 3.62 - (i + 1) * run, x1b = 3.62 - i * run;
+      const y1a = y0 + i * rise, y1b = y0 + (i + 1) * rise;
+      op.box(x1a, y1a - 0.08, 3.84, x1b, y1b - 0.038, 4.78, C_WALL, 1);
+      op.box(x1a, y1b - 0.038, 3.83, x1b + 0.022, y1b, 4.78, C_WOOD, 4);
+      op.box(x1b + 0.002, y1b - 0.048, 3.90, x1b + 0.018, y1b - 0.038, 4.72, C_LED, 10);
+      // Flight 2 (left, Z=2.82..3.76): white riser + overhanging oak tread + warm LED nose strip
+      const x2a = landX + i * run, x2b = landX + (i + 1) * run;
+      const y2a = yMid + i * rise, y2b = yMid + (i + 1) * rise;
+      op.box(x2a, y2a - 0.08, 2.82, x2b, y2b - 0.038, 3.76, C_WALL, 1);
+      op.box(x2a - 0.022, y2b - 0.038, 2.82, x2b, y2b, 3.77, C_WOOD, 4);
+      op.box(x2a - 0.018, y2b - 0.048, 2.88, x2a - 0.002, y2b - 0.038, 3.70, C_LED, 10);
+    }
+    // Smooth sloped white gypsum soffit covers underneath both flights (no raw step teeth!)
+    op.quad([3.62, y0 - 0.14, 3.84], [3.62, y0 - 0.14, 4.78], [landX, yMid - 0.16, 4.78], [landX, yMid - 0.16, 3.84], C_CEIL, 1);
+    op.quad([3.62, y1 - 0.14, 2.82], [3.62, y1 - 0.14, 3.76], [landX, yMid - 0.16, 3.76], [landX, yMid - 0.16, 2.82], C_CEIL, 1);
+    // Clean sloped white stringer fascia covering Flight 2 side toward corridor (Z=2.815)
+    op.quad([landX, yMid - 0.16, 2.815], [3.62, y1 - 0.14, 2.815], [3.62, y1 + 0.02, 2.815], [landX, yMid + 0.02, 2.815], C_WALL, 1);
+    // Light-filtering vertical walnut timber slat screen in center spine (replaces heavy solid dark sheet!)
+    for (let s = 0; s < 11; s++) {
+      const sx = landX + 0.06 + s * 0.228;
+      op.box(sx, y0, 3.775, sx + 0.045, y1 + 0.04, 3.825, C_WALNUT, 4);
+    }
+    // Continuous champagne-brass handrails (both sides of Flight 1 for elderly safety + Flight 2)
+    addRailX(3.62, y0 + 0.88, 3.86, landX, yMid + 0.88, 0.022, C_BRASS, 17); // F1 center
+    addRailX(3.62, y0 + 0.88, 4.74, landX, yMid + 0.88, 0.022, C_BRASS, 17); // F1 outer wall
+    addRailX(landX, yMid + 0.88, 3.74, 3.62, y1 + 0.88, 0.022, C_BRASS, 17); // F2 center
+    addRailX(landX, yMid + 0.90, 2.83, 3.62, y1 + 0.90, 0.024, C_BRASS, 17); // F2 corridor glass top
+    // Sloped tempered glass balustrade along Flight 2 corridor edge (Z=2.83)
+    gls.quad([landX, yMid + 0.02, 2.83], [3.62, y1 + 0.02, 2.83], [3.62, y1 + 0.88, 2.83], [landX, yMid + 0.88, 2.83], C_GLASS_R, 9);
+    gls.quad([3.62, y1 + 0.02, 2.83], [landX, yMid + 0.02, 2.83], [landX, yMid + 0.88, 2.83], [3.62, y1 + 0.88, 2.83], C_GLASS_R, 9);
+  }
+
+  for (let i = 0; i < LEVELS.length; i++) {
+    const lv = LEVELS[i];
+    const hasAtr = ['T4','T5','T6','TUM'].includes(lv.id);
+    const thick = lv.id === 'T2' ? 0.14 : (lv.id === 'T1' ? 0.25 : 0.12);
+    buildSlab(lv.y, thick, hasAtr, lv.id === 'LUNG', false);
+    if (lv.id !== 'TUM') buildUStair(lv.y, lv.y + lv.h);
+    // Elevator door transom lintel above 2.15m + call button indicator at Z=1.60
+    op.box(3.56, lv.y + 2.15, 0.64, 3.64, lv.y + lv.h, 1.44, C_BRONZE, 5);
+    op.box(3.64, lv.y + 1.02, 1.56, 3.66, lv.y + 1.24, 1.66, C_STEEL, 5);
+    op.box(3.66, lv.y + 1.11, 1.59, 3.67, lv.y + 1.16, 1.63, C_LED, 10);
+
+    // Rear SW horizontal bands & glass
+    op.box(0, lv.y - thick, 0.55, 0.22, lv.y + 0.06, 4.60, C_BRONZE, 5);
+    if (lv.id === 'T1') {
+      // Interactive red EI60 exit door is rendered in rebuildDynamic()
+      op.box(0, 2.24, 1.87, 0.22, 3.3, 2.82, C_EXT, 1);
+    } else {
+      gls.glassX(0.11, lv.y + 0.15, 1.87, lv.y + lv.h - 0.15, 2.82, C_GLASS);
+      // Safety guardrail bar + rescue casement frame at rear SW corridor glass (no fall hazard!)
+      op.box(0.20, lv.y + 1.04, 1.87, 0.25, lv.y + 1.08, 2.82, C_BRASS, 17);
+      op.box(0.14, lv.y + 2.02, 1.87, 0.18, lv.y + 2.06, 2.82, C_BRONZE, 5);
+    }
+    // Illuminated lobby EXIT sign pointing to fire stair/exit + fire extinguisher cabinet
+    op.box(3.57, lv.y + 2.26, 2.12, 3.64, lv.y + 2.44, 2.58, C_EXIT, 10);
+    if (['T1','T2','T3','T6'].includes(lv.id)) {
+      op.box(0.45, lv.y + 0.92, 1.90, 0.90, lv.y + 1.54, 2.04, C_FIRE, 5); // fire extinguisher cabinet
+      op.box(0.55, lv.y + 1.08, 2.03, 0.80, lv.y + 1.38, 2.05, [0.88,0.92,0.95], 11);
+    }
+    gls.glassX(0.11, lv.y + 0.15, 3.00, lv.y + lv.h - 0.15, 4.60, C_GLASS);
+    op.box(0, lv.y, 0.55, 0.22, lv.y + 1.35, 1.55, C_EXT, 1);
+    gls.glassX(0.11, lv.y + 1.35, 0.55, lv.y + lv.h - 0.25, 1.55, C_GLASS_F);
+    // Core rear WC / Storage room partition with real 0.77m doorway (X=1.05..1.82) + bronze frame
+    const wcTop = lv.y + lv.h - 0.12;
+    op.box(0.22, lv.y, 1.83, 1.05, wcTop, 1.90, C_WALL, 1);
+    op.box(1.82, lv.y, 1.83, 2.02, wcTop, 1.90, C_WALL, 1);
+    op.box(1.05, lv.y + 2.10, 1.83, 1.82, wcTop, 1.90, C_WALL, 1);
+    op.box(1.03, lv.y, 1.82, 1.07, lv.y + 2.12, 1.91, C_BRONZE, 5);
+    op.box(1.80, lv.y, 1.82, 1.84, lv.y + 2.12, 1.91, C_BRONZE, 5);
+    op.box(1.03, lv.y + 2.08, 1.82, 1.84, lv.y + 2.13, 1.91, C_BRONZE, 5);
+    if (['T1','LUNG','T2','T3','T6'].includes(lv.id)) {
+      addToilet(0.68, lv.y, 0.56, 1);
+      addVanity(1.16, lv.y, 0.28, 1.86, 0.72, 1, false);
+      op.box(0.24, lv.y + 0.95, 0.98, 0.28, lv.y + 0.99, 1.48, C_BRASS, 17); // towel rail
+      addLight(1.10, lv.y + lv.h - 0.18, 1.05, 3.0, lv.y, lv.y + lv.h, true);
+    } else {
+      // T4 / T5 / Tum rear storage room (kho) with 3-tier walnut shelving & boxes
+      for (const sy of [0.55, 1.15, 1.75]) {
+        op.box(0.28, lv.y + sy, 0.26, 1.92, lv.y + sy + 0.04, 0.72, C_WALNUT, 4);
+        op.box(0.45, lv.y + sy + 0.04, 0.32, 0.92, lv.y + sy + 0.32, 0.66, C_STONE, 13);
+        op.box(1.12, lv.y + sy + 0.04, 0.32, 1.62, lv.y + sy + 0.30, 0.66, C_LINEN, 13);
+      }
+    }
+    // Tum stair railing blocking Flight 1 drop (with brass top rail!)
+    if (lv.id === 'TUM') {
+      gls.glassX(3.62, lv.y, 3.80, lv.y + 1.02, 4.78, C_GLASS_R);
+      op.box(3.59, lv.y + 1.01, 3.78, 3.65, lv.y + 1.06, 4.78, C_BRASS, 17);
+    }
+    // T1 built-in fluted-walnut under-stair storage cabinet (replaces blank white wall!)
+    if (lv.id === 'T1') {
+      op.box(3.52, 0, 2.82, 3.62, 2.22, 3.78, C_WALL, 1);
+      op.box(3.61, 0.08, 2.88, 3.65, 2.12, 3.72, C_WALNUT, 15);
+      op.box(3.65, 0.92, 3.24, 3.67, 1.48, 3.27, C_BRASS, 17); // left pull
+      op.box(3.65, 0.92, 3.33, 3.67, 1.48, 3.36, C_BRASS, 17); // right pull
+      op.box(3.62, 0.02, 2.90, 3.65, 0.07, 3.70, C_LED, 10);   // warm plinth LED
+    }
+    if (i < 7) addLight(4.25, lv.y + lv.h - 0.16, 2.5, 4.2, lv.y, lv.y + lv.h, true);
+
+    // Designer NE Balconies (T2..T6): warm limestone fascia + walnut slatted soffit + LED cove + alternating planters + accent vertical fins!
+    if (['T2','T3','T4','T5','T6'].includes(lv.id)) {
+      op.box(16.0, lv.y - 0.14, 0, 17.0, lv.y, 5.0, C_TERR, 3);
+      op.box(16.0, lv.y - 0.24, 0, 17.05, lv.y + 0.02, 5.02, C_EXT, 1); // crisp warm-white fascia
+      op.box(16.05, lv.y - 0.26, 0.06, 16.95, lv.y - 0.23, 4.94, C_SOFFIT, 15); // slatted walnut underside!
+      op.box(16.94, lv.y - 0.27, 0.18, 16.99, lv.y - 0.24, 4.82, C_LED, 10); // recessed LED edge strip!
+      // Frameless glass railing + champagne-bronze handrail
+      gls.glassX(16.96, lv.y, 0.04, lv.y + 1.05, 4.96, C_GLASS_R);
+      gls.glassZ(0.04, 16.0, lv.y, 16.98, lv.y + 1.05, C_GLASS_R);
+      gls.glassZ(4.96, 16.0, lv.y, 16.98, lv.y + 1.05, C_GLASS_R);
+      op.box(16.93, lv.y + 1.04, 0, 17.01, lv.y + 1.08, 5.0, C_BRASS, 17);
+      // Alternating built-in planter boxes with lush shrubs
+      const leftPlanter = (i % 2 === 0);
+      const pz0 = leftPlanter ? 0.18 : 3.45, pz1 = leftPlanter ? 1.55 : 4.82;
+      op.box(16.36, lv.y, pz0, 16.92, lv.y + 0.42, pz1, C_STONE, 6);
+      addShrubRow(16.40, pz0 + 0.06, 16.88, pz1 - 0.06, lv.y + 0.42, 0.48);
+    }
+    if (lv.id === 'TUM') {
+      op.box(15.96, lv.y - 0.24, 0, 16.16, lv.y + 0.02, 5.0, C_EXT, 1);
+      gls.glassX(15.96, lv.y, 0.04, lv.y + 1.05, 4.96, C_GLASS_R);
+      op.box(15.92, lv.y + 1.04, 0, 16.02, lv.y + 1.08, 5.0, C_BRASS, 17);
+      // Rooftop cascading planter across part of front parapet
+      op.box(15.25, lv.y, 0.26, 15.90, lv.y + 0.48, 4.74, C_STONE, 6);
+      addShrubRow(15.32, 0.34, 15.84, 4.66, lv.y + 0.48, 0.56);
+    }
+
+    // Front NE glass mullions
+    if (lv.id === 'T1') {
+      for (const mz of [0.26, 1.38, 2.52, 3.63, 4.74]) op.box(15.88, 0, mz-0.035, 15.98, 5.90, mz+0.035, C_BRONZE, 5);
+      for (const my of [2.75, 4.35, 5.82]) op.box(15.88, my, 0.26, 15.98, my+0.06, 4.74, C_BRONZE, 5);
+      gls.glassX(15.93, 2.75, 0.26, 5.82, 4.74, C_GLASS);
+    } else if (['T2','T3','T4','T5','T6'].includes(lv.id)) {
+      const yt = lv.y + lv.h - 0.14;
+      for (const mz of [0.24, 1.36, 2.50, 3.64, 4.76]) op.box(15.88, lv.y, mz-0.03, 15.98, yt, mz+0.03, C_BRONZE, 5);
+      op.box(15.88, yt-0.05, 0.24, 15.98, yt, 4.76, C_BRONZE, 5);
+      op.box(15.86, lv.y, 0.24, 15.99, lv.y+0.032, 4.76, C_BRONZE, 5); // crisp bottom sliding-door threshold
+      gls.glassX(15.93, lv.y+0.04, 0.24, yt-0.05, 1.36, C_GLASS);
+      gls.glassX(15.93, lv.y+0.04, 3.64, yt-0.05, 4.76, C_GLASS);
+      // Recessed interior ceiling curtain pelmet (hộp rèm âm trần) + visible double bronze track strictly INSIDE glass!
+      op.box(15.44, yt - 0.11, 0.22, 15.86, yt + 0.01, 4.78, C_CEIL, 1);
+      op.box(15.46, yt - 0.12, 0.28, 15.50, yt - 0.10, 4.72, C_LED, 10);
+      if (lv.id !== 'T2') {
+        op.box(15.55, yt - 0.12, 0.24, 15.57, yt - 0.10, 4.76, C_BRONZE, 5); // inner drape track
+        op.box(15.69, yt - 0.12, 0.24, 15.71, yt - 0.10, 4.76, C_BRONZE, 5); // sheer voile track
+      }
+    }
+
+    // Atrium interior glass walls/railings T3..T6 (frosted lower pane on bathroom-facing T5 WC1 & T3/T5 WCs!)
+    if (['T3','T4','T5','T6'].includes(lv.id)) {
+      const yt = lv.y + lv.h - 0.14;
+      op.box(8.70, lv.y, 1.59, 8.76, yt, 1.65, C_BRONZE, 5);
+      op.box(11.49, lv.y, 1.59, 11.55, yt, 1.65, C_BRONZE, 5);
+      gls.glassX(8.72, lv.y+0.05, 0.24, yt, 1.60, C_GLASS_C);
+      if (lv.id === 'T5') {
+        // WC1 atrium privacy: frosted to +2.10m, clear daylight transom above!
+        gls.glassX(11.52, lv.y+0.05, 0.24, lv.y+2.10, 1.60, C_GLASS_F);
+        gls.glassX(11.52, lv.y+2.10, 0.24, yt, 1.60, C_GLASS_C);
+      } else {
+        gls.glassX(11.52, lv.y+0.05, 0.24, yt, 1.60, C_GLASS_C);
+      }
+      if (lv.id === 'T4' || lv.id === 'T6') {
+        gls.glassZ(1.62, 8.74, lv.y, 11.50, lv.y+1.05, C_GLASS_R);
+        op.box(8.72, lv.y+1.04, 1.59, 11.52, lv.y+1.08, 1.65, C_BRASS, 17);
+      } else {
+        // T3 Mom's Bath & T5 WC2: frosted privacy glass above 1.05m sill + clear top transom
+        gls.glassZ(1.62, 8.74, lv.y+1.05, 11.50, lv.y+2.10, C_GLASS_F);
+        gls.glassZ(1.62, 8.74, lv.y+2.10, 11.50, yt, C_GLASS_C);
+        op.box(8.72, lv.y, 1.58, 11.52, lv.y+1.05, 1.66, C_WALL, 1);
+      }
+    }
+  }
+  buildSlab(ROOF_Y, 0.16, false, false, true);
+
+  // ==================== CURATED INTERIORS (T1 → TUM) ====================
+  // T1: Boutique Showroom + EI60 glass-banded private corridor
+  op.box(4.92, 0, 3.58, 15.88, 1.0, 3.69, C_WALL, 1);
+  op.box(4.92, 2.7, 3.58, 15.88, 3.2, 3.69, C_WALL, 1);
+  op.box(4.92, 1.0, 3.58, 6.0, 2.7, 3.69, C_WALL, 1);
+  op.box(14.5, 1.0, 3.58, 15.88, 2.7, 3.69, C_WALL, 1);
+  op.box(4.86, 0, 0.22, 4.96, 3.2, 2.74, C_WALL, 1); // T1 back wall (EI60 shop door 2.74..3.52)
+  op.box(4.86, 2.20, 2.74, 4.96, 3.2, 3.72, C_WALL, 1);
+  op.box(4.86, 0, 3.52, 4.96, 3.2, 3.72, C_WALL, 1);
+  op.box(4.86, 2.20, 3.72, 4.96, 3.2, 4.78, C_WALL, 1); // header above T1 corridor -> lobby EI60 door
+  gls.glassZ(3.63, 6.0, 1.0, 14.5, 2.7, C_GLASS_C);
+  // Fluted walnut & marble reception counter + glowing plinth
+  op.box(13.2, 0.06, 0.65, 13.95, 0.96, 2.75, C_WALNUT, 15);
+  op.box(13.18, 0.96, 0.62, 13.98, 1.02, 2.78, C_MARBLE, 16);
+  op.box(13.95, 0.02, 0.72, 13.97, 0.07, 2.68, C_LED, 10);
+  addOfficeChair(12.6, 0, 1.7, 1, 0);
+  // Backlit boutique display shelves (recessed open alcoves along left wall Z=0.22)
+  for (const sx of [6.0, 8.6, 11.2]) {
+    op.box(sx, 0, 0.22, sx+2.0, 2.45, 0.28, C_WALNUT, 4);    // back panel
+    op.box(sx, 0, 0.22, sx+0.07, 2.45, 0.68, C_WALNUT, 4);   // left side
+    op.box(sx+1.93, 0, 0.22, sx+2.0, 2.45, 0.68, C_WALNUT, 4); // right side
+    op.box(sx, 0, 0.22, sx+2.0, 0.62, 0.68, C_WALNUT, 15);   // fluted lower base cabinet
+    op.box(sx, 2.38, 0.22, sx+2.0, 2.45, 0.68, C_WALNUT, 4); // top cap
+    for (let sy of [0.62, 1.22, 1.82]) {
+      op.box(sx+0.07, sy, 0.28, sx+1.93, sy+0.04, 0.66, C_MARBLE, 16);
+      op.box(sx+0.12, sy-0.02, 0.31, sx+1.88, sy, 0.35, C_LED, 10);
+      op.cyl(sx+0.6, 0.48, sy+0.04, sy+0.30, 0.09, C_TERRA, 11, 10);
+      op.box(sx+1.1, sy+0.04, 0.38, sx+1.6, sy+0.26, 0.58, C_STONE, 6);
+    }
+  }
+  // T1 focal feature wall behind consultation table (X=4.96, shifted clear of EI60 door 2.74..3.52)
+  op.box(4.96, 0, 0.78, 5.01, 3.12, 2.58, C_WALNUT, 15);
+  op.box(5.01, 0, 0.78, 5.03, 3.12, 0.81, C_LED, 10);
+  op.box(5.01, 0, 2.55, 5.03, 3.12, 2.58, C_LED, 10);
+  addArt(5.00, 1.15, 1.18, 5.05, 2.45, 2.18, C_BRASS);
+  // Consultation table + 4 chairs
+  op.box(7.3, 0.72, 1.65, 9.2, 0.76, 2.75, C_MARBLE, 16);
+  for (const [lx,lz] of [[7.5,1.85],[9.0,1.85],[7.5,2.55],[9.0,2.55]]) op.cyl(lx, lz, 0, 0.72, 0.03, C_BRASS, 17, 8);
+  addChair(7.85, 0, 1.32, 0, 1, C_SOFA); addChair(8.65, 0, 1.32, 0, 1, C_SOFA);
+  addChair(7.85, 0, 3.08, 0, -1, C_SOFA); addChair(8.65, 0, 3.08, 0, -1, C_SOFA);
+  addPotPlant(14.8, 0, 0.75, 1.8, 0.28);
+  addPotPlant(5.38, 0, 0.56, 1.5, 0.24);
+  // Sculptural multi-globe chandelier hanging in 5.9m double-height void!
+  addPendant(12.8, 1.5, 5.78, 3.9, 0.18);
+  addPendant(13.3, 2.2, 5.78, 3.5, 0.15);
+  addPendant(12.4, 2.4, 5.78, 4.25, 0.14);
+  addLight(8.4, 3.12, 1.9, 6.5, 0, 3.3, false);
+  addLight(13.0, 5.45, 2.1, 7.5, 0, 5.9, false);
+
+  // LUNG: Acoustic glass + 6 desks + credenza
+  gls.glassX(9.77, 3.3, 0.22, 5.78, 4.78, C_GLASS_C);
+  op.box(9.74, 4.33, 0.22, 9.80, 4.37, 4.78, C_BRASS, 17);
+  op.box(4.86, 3.3, 0.22, 4.96, 5.78, 3.72, C_WALL, 1);
+  op.box(4.86, 5.42, 3.72, 4.96, 5.78, 4.78, C_WALL, 1); // header above Lửng EI60 back door
+  for (let i = 0; i < 3; i++) {
+    addDesk(5.8 + i*1.25, 3.3, 1.15, 6.95 + i*1.25, 1.80, 1, 'Z');
+    addOfficeChair(6.37 + i*1.25, 3.3, 2.08, 0, -1);
+    addDesk(5.8 + i*1.25, 3.3, 2.85, 6.95 + i*1.25, 3.50, 1, 'Z');
+    addOfficeChair(6.37 + i*1.25, 3.3, 3.78, 0, -1);
+  }
+  addPotPlant(9.3, 3.3, 0.65, 1.3, 0.22);
+  addLight(7.3, 5.72, 2.4, 6.0, 3.3, 5.9, true);
+
+  // T2: Modern Open Office (12 workstations + Pantry)
+  gls.glassX(4.91, 5.9, 0.22, 8.88, 3.64, C_GLASS_C);
+  for (const mz of [0.24, 1.38, 2.50, 3.62]) op.box(4.88, 5.9, mz-0.025, 4.95, 8.88, mz+0.025, C_BRONZE, 5);
+  op.box(4.88, 8.83, 0.22, 4.95, 8.88, 3.64, C_BRONZE, 5);
+  op.box(4.86, 8.10, 3.64, 4.96, 8.88, 4.78, C_WALL, 1); // header above T2 EI60 back door
+  op.box(5.10, 5.9, 0.24, 6.78, 6.76, 0.88, C_WHITE, 11);
+  op.box(5.10, 6.76, 0.24, 6.78, 6.80, 0.88, C_MARBLE, 16);
+  op.box(5.10, 7.45, 0.24, 6.78, 8.20, 0.60, C_WOOD, 4); // upper pantry cabinet
+  op.box(6.15, 6.80, 0.38, 6.55, 7.12, 0.72, C_DARK, 5); // coffee machine
+  for (const [rz, cz, dz] of [[1.10, 1.98, -1], [2.95, 2.60, 1]]) {
+    for (let c = 0; c < 6; c++) {
+      addDesk(7.4 + c*1.26, 5.9, rz, 8.58 + c*1.26, rz + 0.62, 1, dz === -1 ? 'Z' : '-Z');
+      addOfficeChair(7.99 + c*1.26, 5.9, cz, 0, dz);
+    }
+    // Acoustic linear pendant LED above each row (with 2 suspension rods)
+    op.box(7.6, 8.15, rz+0.25, 14.7, 8.22, rz+0.35, C_BRONZE, 5);
+    op.box(7.65, 8.13, rz+0.27, 14.65, 8.16, rz+0.33, C_LED, 10);
+    op.cyl(8.6, rz+0.30, 8.22, 8.88, 0.008, C_BRONZE, 5, 6);
+    op.cyl(13.7, rz+0.30, 8.22, 8.88, 0.008, C_BRONZE, 5, 6);
+  }
+  addPotPlant(15.02, 5.9, 0.72, 1.5, 0.24);
+  addPotPlant(15.02, 5.9, 4.28, 1.4, 0.22);
+  addLight(10.8, 8.1, 2.4, 8.5, 5.9, 9.0, false);
+
+  // T3: Mom's Bedroom + Mom's Bath + Main Study + Atrium Tree (full solid wall sealing lobby X=4.92!)
+  op.box(4.86, 9.0, 0.22, 4.96, 11.98, 3.78, C_WALL, 1); // solid wall behind Mom's room
+  op.box(4.86, 11.20, 3.78, 4.96, 11.98, 4.78, C_WALL, 1); // header above T3 back EI60 door
+  op.box(4.92, 9.0, 3.73, 5.55, 11.2, 3.83, C_WALL, 1);
+  op.box(6.50, 9.0, 3.73, 11.52, 11.2, 3.83, C_WALL, 1);
+  gls.glassZ(3.78, 4.92, 11.2, 11.52, 11.98, C_GLASS_F); // Frosted clerestory daylight band (private!)
+  op.box(8.67, 9.0, 1.62, 8.77, 11.98, 2.22, C_WALL, 1);
+  op.box(8.67, 9.0, 3.08, 8.77, 11.98, 3.78, C_WALL, 1);
+  op.box(8.67, 11.20, 2.22, 8.77, 11.98, 3.08, C_WALL, 1); // Mom's bath door header
+  op.box(11.47, 9.0, 1.62, 11.57, 11.98, 3.78, C_WALL, 1);
+  op.box(11.47, 11.20, 3.78, 11.57, 11.98, 4.78, C_WALL, 1); // Study door header
+  // Mom's room
+  op.box(4.96, 9.0, 0.26, 4.995, 11.9, 2.85, C_WALNUT, 15); // fluted accent wall (flush inside solid wall)
+  op.box(5.00, 9.005, 0.45, 7.65, 9.018, 2.75, C_RUG, 13);
+  addBed(5.08, 9.0, 0.72, 7.05, 2.32, 'left', C_TERRA);
+  op.box(5.04, 9.0, 0.30, 5.48, 9.48, 0.66, C_WOOD, 4); // nightstand
+  op.box(5.04, 9.0, 2.40, 5.48, 9.48, 2.76, C_WOOD, 4);
+  addPendant(5.26, 0.48, 11.95, 10.35, 0.11);
+  addPendant(5.26, 2.58, 11.95, 10.35, 0.11);
+  op.box(6.65, 9.0, 3.12, 8.50, 11.6, 3.70, C_WOOD, 4); // wardrobe
+  addArt(6.20, 10.55, 0.23, 7.20, 11.40, 0.27, C_TERRA);
+  addPotPlant(8.08, 9.0, 0.62, 1.2, 0.20);
+  // Mom's bathroom (low-step tub 1.60x0.75 + grab bar + shower riser + fold-down seat + vanity + toilet)
+  addBathtub(8.85, 9.0, 1.72, 10.45, 2.47, 0.42, true);
+  gls.glassX(10.55, 9.0, 1.66, 11.15, 2.68, C_GLASS_C);
+  op.cyl(11.15, 1.74, 10.0, 11.12, 0.015, C_BRASS, 17, 6); // shower riser pipe
+  op.box(11.13, 11.10, 1.74, 11.17, 11.13, 2.05, C_BRASS, 17);
+  op.cyl(11.15, 2.05, 11.08, 11.12, 0.14, C_BRASS, 17, 10); // rain shower
+  op.box(11.05, 9.42, 1.68, 11.44, 9.47, 2.08, C_WHITE, 11); // fold-down shower seat (elderly safety)
+  op.box(10.82, 9.92, 3.68, 11.34, 9.96, 3.72, C_BRASS, 17); // towel rail
+  addToilet(9.18, 9.0, 3.38, -1);
+  addVanity(9.66, 9.0, 3.18, 10.68, 3.68, 1, true);
+  // Main Study (NE 19.4m²: Hero 4-monitor Engineer Battlestation + Desktop PC + Piano + Anti-glare 2nd desk + Bookcase + Sofa!)
+  op.box(11.58, 9.0, 1.70, 11.64, 11.65, 3.72, C_WALNUT, 4); // bookcase back panel
+  op.box(11.58, 9.0, 1.70, 12.02, 11.65, 1.75, C_WALNUT, 4); // left side
+  op.box(11.58, 9.0, 3.67, 12.02, 11.65, 3.72, C_WALNUT, 4); // right side
+  op.box(11.58, 9.0, 1.70, 12.02, 9.52, 3.72, C_WALNUT, 4);  // closed lower cabinet
+  op.box(11.58, 11.59, 1.70, 12.02, 11.65, 3.72, C_WALNUT, 4); // top cap
+  for (const sy of [9.55, 10.15, 10.75, 11.30]) {
+    op.box(11.64, sy, 1.75, 12.00, sy+0.03, 3.67, C_WOOD, 4);
+    op.box(11.66, sy-0.02, 1.78, 11.71, sy, 3.64, C_LED, 10);
+    for (let b = 0; b < 4; b++) op.box(11.72, sy+0.03, 1.85 + b*0.42, 11.96, sy+0.26, 2.08 + b*0.42, [C_TERRA,C_SLATE,C_SAGE,C_STONE][b], 1);
+  }
+  // --- HERO ENGINEER BATTLESTATION (2.10 x 0.88 m walnut standing desk, 4 monitors, glass Desktop PC tower!) ---
+  {
+    const y = 9.0, ht = 0.74;
+    // Soft woven rug under desk zone
+    op.box(13.25, y+0.005, 0.30, 15.25, y+0.016, 2.52, [0.76,0.75,0.73], 13);
+    // Thick walnut desktop (X=14.28..15.16, Z=0.36..2.46)
+    op.box(14.28, y+ht-0.04, 0.36, 15.16, y+ht, 2.46, C_WALNUT, 4);
+    // Dual-column steel sit-stand legs (open knee clearance!) + feet + cable tray
+    for (const lz of [0.46, 2.30]) {
+      op.box(14.38, y, lz-0.02, 15.06, y+0.04, lz+0.06, C_BRONZE, 5); // T-foot
+      op.box(14.66, y+0.04, lz, 14.76, y+ht-0.04, lz+0.06, C_BRONZE, 5); // column
+    }
+    op.box(14.96, y+ht-0.14, 0.62, 15.10, y+ht-0.04, 2.16, C_DARK, 5); // under-desk cable tray
+    op.box(14.55, y, 2.02, 14.98, y+0.28, 2.22, C_DARK, 5); // floor UPS battery backup
+    op.box(14.54, y+0.22, 2.10, 14.555, y+0.24, 2.16, [0.18,0.88,0.48], 10); // UPS LED
+    // Dual-tier monitor arm mast & crossbar
+    op.cyl(15.02, 1.24, y+ht, y+1.52, 0.024, C_BRONZE, 5, 8);
+    op.box(14.94, y+1.06, 0.58, 15.02, y+1.10, 1.92, C_BRONZE, 5);
+    // Helper for crisp IDE/code monitor screen facing -X
+    const addMon = (mx, my0, mz0, my1, mz1, bars) => {
+      op.box(mx, my0, mz0, mx+0.035, my1, mz1, C_DARK, 5); // bezel
+      op.box(mx-0.005, my0+0.018, mz0+0.018, mx, my1-0.018, mz1-0.018, [0.09,0.12,0.18], 19); // dark IDE bg
+      const hM = my1 - my0 - 0.05, wM = mz1 - mz0 - 0.05;
+      for (const [ry, rz, rw, rh, col] of bars) {
+        op.box(mx-0.009, my0+0.025+ry*hM, mz0+0.025+rz*wM, mx-0.005, my0+0.025+(ry+rh)*hM, mz0+0.025+(rz+rw)*wM, col, 19);
+      }
+    };
+    const cCyan=[0.24,0.72,0.86], cAmb=[0.90,0.68,0.28], cGrn=[0.30,0.80,0.48], cBlu=[0.38,0.56,0.92], cPur=[0.66,0.46,0.88];
+    // 1. Center 34" Ultrawide (main IDE + preview)
+    addMon(14.84, y+0.92, 0.86, y+1.29, 1.68, [
+      [0.82,0.02,0.22,0.07,cBlu],[0.70,0.06,0.34,0.06,cCyan],[0.58,0.06,0.28,0.06,cGrn],[0.46,0.08,0.36,0.06,cAmb],
+      [0.34,0.06,0.24,0.06,cPur],[0.22,0.04,0.32,0.06,cCyan],[0.76,0.54,0.40,0.14,[0.18,0.28,0.40]],
+      [0.44,0.54,0.38,0.24,[0.14,0.24,0.34]],[0.14,0.54,0.38,0.22,[0.16,0.22,0.30]]
+    ]);
+    // Monitor light bar on top of ultrawide
+    op.box(14.80, y+1.29, 1.02, 14.86, y+1.315, 1.52, C_BRONZE, 5);
+    op.box(14.80, y+1.285, 1.05, 14.84, y+1.292, 1.49, C_LED, 10);
+    // 2. Left 27" Vertical / Portrait (logs, docs & terminal)
+    addMon(14.80, y+0.84, 0.44, y+1.43, 0.81, [
+      [0.86,0.05,0.75,0.05,cGrn],[0.76,0.05,0.60,0.05,cCyan],[0.66,0.10,0.72,0.05,cBlu],
+      [0.56,0.05,0.55,0.05,cAmb],[0.46,0.10,0.68,0.05,cGrn],[0.36,0.05,0.78,0.05,cPur],
+      [0.24,0.05,0.62,0.05,cCyan],[0.12,0.05,0.48,0.05,cAmb]
+    ]);
+    // 3. Right 24" Landscape (dashboards / Slack / metrics)
+    addMon(14.80, y+0.93, 1.72, y+1.26, 2.04, [
+      [0.64,0.05,0.42,0.26,cCyan],[0.64,0.52,0.42,0.26,cGrn],[0.30,0.05,0.88,0.24,[0.18,0.26,0.38]],[0.08,0.05,0.66,0.14,cAmb]
+    ]);
+    // 4. Top stacked 24" monitor (CI/CD / monitoring)
+    addMon(14.85, y+1.34, 1.01, y+1.64, 1.53, [
+      [0.68,0.05,0.26,0.18,cGrn],[0.68,0.36,0.26,0.18,cGrn],[0.68,0.67,0.26,0.18,cAmb],
+      [0.16,0.05,0.88,0.40,[0.16,0.24,0.36]],[0.32,0.12,0.70,0.08,cCyan]
+    ]);
+    // Tempered-glass Mid-Tower Desktop PC on right side of desk (X=14.52..15.06, Z=2.09..2.39)
+    op.box(14.52, y+ht, 2.09, 15.06, y+1.24, 2.39, [0.10,0.11,0.14], 5); // chassis
+    op.box(14.51, y+ht+0.05, 2.13, 14.525, y+1.19, 2.35, [0.06,0.07,0.09], 5); // front mesh panel
+    // 3 glowing subtle front intake fans
+    for (const fy of [y+0.88, y+1.00, y+1.12]) {
+      op.cylX(fy, 2.24, 14.502, 14.515, 0.048, [0.22,0.74,0.88], 10, 12);
+      op.cylX(fy, 2.24, 14.500, 14.505, 0.018, C_DARK, 5, 8);
+    }
+    // Side tempered glass showcase window (facing -Z toward the user!) showing GPU & AIO cooler
+    op.box(14.58, y+ht+0.05, 2.082, 15.00, y+1.19, 2.092, [0.12,0.15,0.20], 19);
+    op.box(14.62, y+0.92, 2.078, 14.94, y+0.97, 2.086, C_DARK, 5); // GPU shroud
+    op.box(14.64, y+0.94, 2.075, 14.92, y+0.955, 2.080, [0.28,0.82,0.92], 10); // GPU LED strip
+    op.box(14.78, y+1.05, 2.077, 14.88, y+1.14, 2.085, [0.92,0.70,0.34], 10); // warm amber AIO pump
+    // Desk peripherals: felt mat, 75% mechanical keyboard, mouse, studio speakers, headphone stand, mug
+    op.box(14.36, y+ht, 0.78, 14.74, y+ht+0.008, 1.80, [0.20,0.21,0.24], 13); // desk mat
+    op.box(14.44, y+ht+0.008, 1.08, 14.58, y+ht+0.028, 1.46, [0.14,0.15,0.18], 5); // keyboard frame
+    op.box(14.46, y+ht+0.026, 1.10, 14.56, y+ht+0.033, 1.44, [0.84,0.82,0.78], 13); // light keycaps
+    op.box(14.46, y+ht+0.008, 1.56, 14.56, y+ht+0.032, 1.63, C_DARK, 5); // wireless mouse
+    // Left & right studio monitor speakers (with warm brass woofer cone)
+    for (const sz of [0.38, 1.92]) {
+      op.box(14.76, y+ht, sz, 14.96, y+0.92, sz+0.12, [0.14,0.13,0.13], 5);
+      op.cylX(y+0.81, sz+0.06, 14.752, 14.762, 0.036, C_BRASS, 17, 10);
+    }
+    op.cyl(14.48, 0.62, y+ht, y+0.98, 0.01, C_BRASS, 17, 6); // headphone stand
+    op.box(14.45, y+0.96, 0.56, 14.51, y+1.00, 0.68, C_DARK, 5); // headphone headband
+    op.cyl(14.46, 1.72, y+ht+0.008, y+0.84, 0.038, C_TERRA, 11, 10); // coffee mug
+  }
+  addOfficeChair(13.72, 9.0, 1.28, 1, 0);
+  // Secondary anti-glare desk along right wall Z=3.98..4.70 (shifted clear of X=15.56 interior curtain!)
+  addDesk(13.88, 9.0, 3.98, 15.32, 4.70, 1, '-Z');
+  op.box(14.04, 9.74, 4.18, 14.36, 9.84, 4.44, C_STEEL, 5); // laptop on aluminum riser
+  op.box(14.04, 9.84, 4.42, 14.36, 10.04, 4.45, [0.22,0.34,0.48], 19); // laptop screen
+  addOfficeChair(14.62, 9.0, 3.62, 0, 1);
+  // Upright piano shifted clear of desk (1.13m chair gap!) + black/white keys + music stand + bench
+  op.box(11.75, 9.0, 0.28, 13.15, 10.22, 0.84, C_DARK, 5);
+  op.box(11.83, 9.72, 0.68, 13.07, 9.76, 0.86, C_WHITE, 11); // white keys
+  for (let k = 0; k < 18; k++) if (k % 7 !== 2 && k % 7 !== 6) {
+    op.box(11.87 + k*0.065, 9.76, 0.68, 11.905 + k*0.065, 9.78, 0.78, C_DARK, 5); // black keys
+  }
+  op.box(12.22, 9.86, 0.66, 12.68, 10.08, 0.69, C_WHITE, 11); // sheet music
+  op.box(12.08, 9.42, 0.94, 12.82, 9.48, 1.28, C_DARK, 13); // piano bench seat
+  for (const [bx, bz] of [[12.14,1.00],[12.76,1.00],[12.14,1.22],[12.76,1.22]]) op.cyl(bx, bz, 9.0, 9.42, 0.02, C_DARK, 5, 6);
+  addArt(11.96, 10.45, 0.23, 12.94, 11.35, 0.27, C_SLATE);
+  // Open entry walkway (removed sofa that blocked the doorway at X=11.52, Z=3.78..4.78!) + art & floor lamp
+  addArt(12.25, 10.45, 4.73, 13.30, 11.35, 4.77, C_TERRA);
+  op.cyl(13.62, 4.46, 9.0, 10.48, 0.016, C_BRASS, 17, 6); // corner floor lamp
+  op.sphere(13.62, 10.52, 4.46, 0.14, 0.12, 0.14, C_LED, 10, 10, 6);
+  addPotPlant(13.86, 9.0, 0.50, 1.35, 0.20);
+  // Atrium tall multi-trunk tree on T3 reaching into T4/T5!
+  op.box(8.84, 9.0, 0.34, 11.38, 9.48, 1.48, C_WALNUT, 15);
+  op.box(8.90, 9.46, 0.40, 11.32, 9.50, 1.42, C_STONE, 6); // river pebbles
+  op.cyl(10.1, 0.90, 9.50, 14.1, 0.075, C_TRUNK, 4, 8);
+  op.cyl(9.6, 0.95, 9.50, 12.6, 0.055, C_TRUNK, 4, 8);
+  op.sphere(10.1, 13.3, 0.90, 1.05, 1.25, 0.50, C_LEAF1, 7);
+  op.sphere(9.5, 12.2, 0.90, 0.72, 0.85, 0.44, C_LEAF2, 7);
+  op.sphere(10.75, 12.5, 0.90, 0.68, 0.78, 0.42, C_LEAF3, 7);
+  op.box(9.8, 9.50, 1.15, 10.4, 9.54, 1.25, C_LED, 10); // warm tree uplight
+  addLight(6.8, 11.9, 1.9, 5.5, 9.0, 12.1, true);
+  addLight(10.1, 11.9, 2.7, 4.2, 9.0, 12.1, true);
+  addLight(13.6, 11.9, 2.4, 6.4, 9.0, 12.1, true);
+
+  // T4: Master Suite (Spa Bath + Glass WIC + Master King — full solid lobby wall + frosted bath privacy!)
+  op.box(4.86, 12.1, 0.22, 4.96, 15.08, 3.52, C_WALL, 1); // solid wall sealing Master Bath from elevator!
+  op.box(4.86, 12.1, 4.54, 4.96, 15.08, 4.78, C_WALL, 1); // right door stub
+  op.box(4.86, 14.30, 3.52, 4.96, 15.08, 4.54, C_WALL, 1); // header above T4 back EI60 door
+  op.box(4.92, 12.1, 3.43, 8.72, 15.08, 3.53, C_WALL, 1);
+  // Master Bath <-> WIC frosted privacy glass wall + bronze mullions + door header (door 2.15..2.95)
+  gls.glassX(8.72, 12.1, 1.62, 14.30, 2.15, C_GLASS_F);
+  gls.glassX(8.72, 12.1, 2.95, 14.30, 3.48, C_GLASS_F);
+  gls.glassX(8.72, 14.30, 1.62, 15.08, 3.48, C_GLASS_C); // clear high daylight transom
+  for (const mz of [1.63, 2.15, 2.95, 3.46]) op.box(8.69, 12.1, mz-0.025, 8.75, 15.08, mz+0.025, C_BRONZE, 5);
+  op.box(8.69, 14.28, 1.62, 8.75, 14.34, 3.48, C_BRONZE, 5);
+  // WIC <-> Master Bedroom partition: solid side stubs + frosted fixed panel 2.25..3.18 + door 3.20..4.16
+  op.box(11.47, 12.1, 1.62, 11.57, 15.08, 2.25, C_WALL, 1);
+  op.box(11.47, 12.1, 4.18, 11.57, 15.08, 4.78, C_WALL, 1);
+  gls.glassX(11.52, 12.1, 2.25, 14.30, 3.18, C_GLASS_F);
+  for (const mz of [2.25, 3.18, 4.18]) op.box(11.49, 12.1, mz-0.025, 11.55, 15.08, mz+0.025, C_BRONZE, 5);
+  op.box(11.47, 14.30, 2.25, 11.57, 15.08, 4.18, C_WALL, 1); // header above WIC/Master opening
+  // Master Bath
+  addBathtub(6.72, 12.1, 0.42, 8.46, 1.28, 0.58, false);
+  addPendant(7.65, 0.85, 15.05, 13.85, 0.14);
+  gls.glassX(6.18, 12.1, 0.25, 14.35, 1.45, C_GLASS_C);
+  op.cyl(5.55, 0.30, 13.05, 14.38, 0.016, C_BRASS, 17, 6); // shower riser pipe
+  op.box(5.53, 14.36, 0.30, 5.57, 14.39, 0.82, C_BRASS, 17);
+  op.cyl(5.55, 0.82, 14.35, 14.40, 0.18, C_BRASS, 17, 12);
+  op.box(4.96, 13.15, 0.56, 5.01, 13.50, 1.08, C_MARBLE, 16); // shower shampoo niche
+  // Toilet placed flush against Z=3.43 wall with frosted privacy half-screen (was floating!)
+  addToilet(5.45, 12.1, 3.12, -1);
+  gls.glassX(5.96, 12.1, 2.55, 14.25, 3.42, C_GLASS_F);
+  op.box(5.94, 12.1, 2.54, 5.98, 14.25, 2.58, C_BRASS, 17);
+  addVanity(6.18, 12.1, 2.86, 8.08, 3.40, 2, true);
+  addPotPlant(8.30, 12.1, 3.08, 1.0, 0.18);
+  // WIC: glass-door walnut wardrobe + internal LED + marble accessory island (bath door & corridor stay wide open!)
+  op.box(8.85, 12.1, 4.22, 11.38, 14.85, 4.72, C_WALNUT, 4);
+  gls.glassZ(4.21, 8.92, 12.18, 11.30, 14.78, C_GLASS_T);
+  op.box(8.92, 14.72, 4.26, 11.30, 14.76, 4.32, C_LED, 10);
+  op.box(10.05, 12.1, 1.98, 10.95, 12.96, 2.74, C_WALNUT, 15);
+  op.box(10.02, 12.96, 1.95, 10.98, 13.02, 2.77, C_MARBLE, 16);
+  // Master Bedroom: fluted feature wall on Z=4.78? No, King bed centered facing NE (+X) or backed against Z=0.22!
+  // Let's back King bed against left wall Z=0.22 so you wake up with panoramic view of the NE glass balcony!
+  op.box(12.20, 12.1, 0.22, 14.90, 15.0, 0.28, C_WALNUT, 15);
+  op.box(12.20, 12.1, 0.28, 12.23, 15.0, 0.31, C_LED, 10);
+  op.box(14.87, 12.1, 0.28, 14.90, 15.0, 0.31, C_LED, 10);
+  op.box(12.10, 12.105, 0.50, 15.00, 12.118, 3.35, C_RUG, 13);
+  addBed(12.55, 12.1, 0.36, 14.55, 2.52, 'top', [0.58,0.48,0.40]);
+  op.box(12.00, 12.1, 0.32, 12.46, 12.58, 0.78, C_WOOD, 4);
+  op.box(14.64, 12.1, 0.32, 15.10, 12.58, 0.78, C_WOOD, 4);
+  addPendant(12.23, 0.55, 15.0, 13.45, 0.12);
+  addPendant(14.87, 0.55, 15.0, 13.45, 0.12);
+  // Vanity along Z=4.72 + bench at foot of bed
+  op.box(12.80, 12.1, 2.72, 14.30, 12.54, 3.12, C_SOFA, 13);
+  op.box(12.85, 12.64, 4.20, 14.25, 12.78, 4.72, C_WALNUT, 4); // floating vanity drawer
+  op.box(12.85, 12.78, 4.18, 14.25, 12.84, 4.72, C_MARBLE, 16);
+  op.box(12.90, 12.61, 4.24, 14.20, 12.64, 4.29, C_LED, 10);
+  op.cyl(13.55, 3.92, 12.1, 12.52, 0.22, C_TERRA, 13, 12);
+  op.box(13.12, 13.02, 4.73, 13.98, 13.92, 4.76, C_LED, 10); // backlit vanity mirror halo
+  op.box(13.16, 13.06, 4.715, 13.94, 13.88, 4.735, [0.80,0.88,0.92], 11);
+  addPotPlant(15.12, 12.1, 4.25, 1.5, 0.22);
+  addLight(6.8, 15.0, 1.8, 5.8, 12.1, 15.2, true);
+  addLight(10.1, 15.0, 3.1, 4.5, 12.1, 15.2, true);
+  addLight(13.6, 15.0, 2.4, 6.4, 12.1, 15.2, true);
+
+  // T5: 2 Kids Rooms (sage & slate — full solid wall sealing lobby X=4.92 + door headers!)
+  op.box(4.86, 15.2, 0.22, 4.96, 18.18, 3.78, C_WALL, 1); // solid wall behind Con 2!
+  op.box(4.86, 17.40, 3.78, 4.96, 18.18, 4.78, C_WALL, 1); // header above T5 back EI60 door
+  op.box(4.92, 15.2, 3.73, 5.55, 17.4, 3.83, C_WALL, 1);
+  op.box(6.50, 15.2, 3.73, 11.52, 17.4, 3.83, C_WALL, 1);
+  gls.glassZ(3.78, 4.92, 17.4, 11.52, 18.18, C_GLASS_F); // frosted clerestory (private!)
+  op.box(8.67, 15.2, 1.62, 8.77, 18.18, 2.25, C_WALL, 1);
+  op.box(8.67, 15.2, 3.00, 8.77, 18.18, 3.78, C_WALL, 1);
+  op.box(8.67, 17.40, 2.25, 8.77, 18.18, 3.00, C_WALL, 1); // WC2 door header
+  op.box(10.47, 15.2, 1.62, 10.57, 18.18, 3.78, C_WALL, 1);
+  op.box(11.47, 15.2, 1.62, 11.57, 18.18, 3.78, C_WALL, 1);
+  op.box(11.47, 17.40, 3.78, 11.57, 18.18, 4.78, C_WALL, 1); // Con 1 door header
+  op.box(13.27, 15.2, 0.22, 13.37, 18.18, 2.12, C_WALL, 1);
+  op.box(11.52, 15.2, 2.07, 12.48, 18.18, 2.17, C_WALL, 1);
+  op.box(12.48, 17.40, 2.07, 13.37, 18.18, 2.17, C_WALL, 1); // WC1 door header
+  // Con 2 (desk rotated along atrium glass X=8.72 for daylight & open center floor!)
+  op.box(5.05, 15.205, 0.42, 7.60, 15.216, 2.35, C_RUG, 13);
+  addBed(5.06, 15.2, 0.50, 7.05, 1.98, 'left', C_SLATE);
+  op.box(5.04, 15.2, 2.04, 5.44, 15.65, 2.40, C_WOOD, 4); // nightstand
+  addDesk(7.92, 15.2, 0.42, 8.50, 1.82, 1, 'X');
+  addOfficeChair(7.58, 15.2, 1.12, 1, 0);
+  op.box(6.70, 15.2, 3.12, 8.45, 17.7, 3.70, C_WOOD, 4);
+  addArt(4.96, 16.55, 0.85, 4.995, 17.35, 1.65, C_SLATE);
+  // Con 1 (nightstand + rug + full ensuite WC1!)
+  op.box(13.45, 15.205, 0.38, 15.60, 15.216, 2.35, C_RUG, 13);
+  addBed(13.44, 15.2, 0.45, 15.30, 1.92, 'left', C_SAGE);
+  op.box(13.46, 15.2, 1.98, 13.88, 15.65, 2.34, C_WOOD, 4); // nightstand
+  addDesk(13.80, 15.2, 4.02, 15.20, 4.60, 1, '-Z');
+  addOfficeChair(14.50, 15.2, 3.72, 0, 1);
+  op.box(11.62, 15.2, 2.28, 12.22, 17.7, 3.68, C_WOOD, 4);
+  addArt(13.6, 16.55, 0.23, 14.5, 17.35, 0.27, C_SAGE);
+  // T5 Shared hallway built-in linen closet (X=10.58..11.46, facing +Z hallway)
+  op.box(10.58, 15.2, 3.22, 11.46, 17.65, 3.78, C_WALNUT, 15);
+  op.box(10.96, 16.05, 3.78, 10.99, 16.65, 3.80, C_BRASS, 17);
+  op.box(11.05, 16.05, 3.78, 11.08, 16.65, 3.80, C_BRASS, 17);
+  // WC2 (Con 2 ensuite: 1.80 x 2.16m — vanity + toilet + walk-in glass rain shower!)
+  addVanity(8.95, 15.2, 3.22, 9.68, 3.70, 1, true);
+  addToilet(10.14, 15.2, 3.38, -1); // flush against Z=3.70 wall
+  gls.glassX(9.68, 15.2, 1.68, 17.35, 2.52, C_GLASS_C); // shower screen
+  op.cyl(10.08, 1.74, 16.15, 17.38, 0.014, C_BRASS, 17, 6);
+  op.cyl(10.08, 2.02, 17.35, 17.39, 0.13, C_BRASS, 17, 10); // rain shower
+  op.box(10.42, 16.15, 2.75, 10.46, 16.19, 3.15, C_BRASS, 17); // towel rail
+  addLight(9.62, 18.08, 2.70, 3.2, 15.2, 18.3, true);
+  // WC1 (Con 1 ensuite: 1.80 x 1.90m — vanity + toilet + walk-in glass rain shower!)
+  addVanity(11.60, 15.2, 0.30, 12.36, 0.76, 1, false);
+  addToilet(11.98, 15.2, 1.74, -1); // flush against Z=2.07 wall!
+  gls.glassZ(1.12, 12.48, 15.2, 13.26, 17.35, C_GLASS_C); // shower screen
+  op.cyl(12.88, 0.32, 16.15, 17.38, 0.014, C_BRASS, 17, 6);
+  op.cyl(12.88, 0.62, 17.35, 17.39, 0.13, C_BRASS, 17, 10); // rain shower
+  op.box(11.58, 16.15, 0.96, 11.62, 16.19, 1.38, C_BRASS, 17); // towel rail
+  addLight(12.42, 18.08, 1.18, 3.2, 15.2, 18.3, true);
+  addLight(6.8, 18.1, 1.9, 5.5, 15.2, 18.3, true);
+  addLight(14.1, 18.1, 2.8, 5.8, 15.2, 18.3, true);
+
+  // T6: Penthouse Kitchen + Dining + Living! (solid wall behind L-kitchen + framed clear acoustic glass!)
+  op.box(4.86, 18.3, 0.22, 4.96, 21.38, 2.70, C_WALL, 1); // solid wall sealing kitchen from elevator
+  gls.glassX(4.91, 18.3, 2.70, 21.38, 3.76, C_GLASS_C); // clear acoustic glass keeping T6 airy
+  for (const mz of [2.70, 3.76]) op.box(4.88, 18.3, mz-0.025, 4.95, 21.38, mz+0.025, C_BRONZE, 5);
+  op.box(4.88, 21.33, 2.70, 4.95, 21.38, 3.76, C_BRONZE, 5);
+  op.box(4.86, 20.50, 3.76, 4.96, 21.38, 4.78, C_WALL, 1); // header above T6 back EI60 door
+  // L-Kitchen + veined marble backsplash + upper cabinets + under-LED + hood + fridge (wide open entry Z=2.70..4.76)
+  op.box(5.00, 18.3, 0.24, 7.62, 19.16, 0.86, C_BED, 11);
+  op.box(5.00, 18.3, 0.86, 5.62, 19.16, 2.65, C_BED, 11);
+  op.box(4.98, 19.16, 0.24, 7.64, 19.22, 0.88, C_MARBLE, 16);
+  op.box(4.98, 19.16, 0.86, 5.64, 19.22, 2.67, C_MARBLE, 16);
+  op.box(5.00, 19.22, 0.23, 7.62, 19.86, 0.26, C_MARBLE, 16); // backsplash
+  op.box(5.00, 19.86, 0.24, 7.62, 20.85, 0.58, C_WALNUT, 4); // upper cabinets
+  op.box(5.05, 19.84, 0.28, 7.58, 19.87, 0.32, C_LED, 10);
+  op.box(6.05, 19.22, 0.34, 6.85, 19.24, 0.78, C_DARK, 5); // induction hob
+  op.box(6.14, 18.46, 0.855, 6.76, 19.04, 0.88, [0.10,0.11,0.14], 5); // built-in oven glass
+  op.box(6.24, 18.96, 0.88, 6.66, 18.99, 0.90, C_STEEL, 5); // oven handle
+  op.box(5.12, 19.21, 1.42, 5.52, 19.23, 2.08, C_STEEL, 5); // stainless undermount sink
+  op.cyl(5.06, 1.75, 19.22, 19.56, 0.015, C_BRASS, 17, 6); // gooseneck faucet
+  op.box(5.06, 19.54, 1.735, 5.26, 19.57, 1.765, C_BRASS, 17);
+  op.box(6.15, 19.90, 0.28, 6.75, 21.38, 0.62, C_STEEL, 5); // hood chimney
+  op.box(7.66, 18.3, 0.24, 8.52, 20.22, 0.94, C_STEEL, 5); // side-by-side fridge
+  // Fluted-walnut waterfall island + 3 barstools + 3 brass pendants
+  op.box(6.35, 18.3, 2.02, 8.25, 19.18, 2.86, C_WALNUT, 15);
+  op.box(6.32, 19.18, 1.98, 8.28, 19.25, 2.92, C_MARBLE, 16);
+  for (let i=0; i<3; i++) {
+    const bx = 6.72 + i*0.58;
+    op.cyl(bx, 3.16, 18.3, 18.34, 0.16, C_BRONZE, 5, 10); // floor base disc
+    op.cyl(bx, 3.16, 18.34, 18.92, 0.03, C_BRONZE, 5, 8);
+    op.cyl(bx, 3.16, 18.92, 18.98, 0.17, C_TERRA, 13, 12);
+    addPendant(bx, 2.45, 21.38, 20.15, 0.10);
+  }
+  // Dining table (8 seats) + sculptural linear chandelier
+  op.box(9.05, 19.02, 2.65, 11.20, 19.08, 3.60, C_MARBLE, 16);
+  op.box(9.40, 18.3, 2.98, 9.65, 19.02, 3.28, C_WALNUT, 4);
+  op.box(10.60, 18.3, 2.98, 10.85, 19.02, 3.28, C_WALNUT, 4);
+  for (let i=0; i<3; i++) {
+    addChair(9.42 + i*0.70, 18.3, 2.34, 0, 1, C_LINEN);
+    addChair(9.42 + i*0.70, 18.3, 3.91, 0, -1, C_LINEN);
+  }
+  addChair(8.72, 18.3, 3.12, 1, 0, C_LINEN);
+  addChair(11.52, 18.3, 3.12, -1, 0, C_LINEN);
+  op.box(9.25, 20.42, 3.08, 11.00, 20.47, 3.16, C_BRASS, 17);
+  op.box(9.30, 20.39, 3.10, 10.95, 20.43, 3.14, C_LED, 10);
+  op.cyl(9.48, 3.12, 20.47, 21.38, 0.008, C_BRONZE, 5, 6); // left suspension rod
+  op.cyl(10.76, 3.12, 20.47, 21.38, 0.008, C_BRONZE, 5, 6); // right suspension rod
+  // Living: L-sofa + pillows + rug + marble coffee tables + fluted TV feature wall!
+  op.box(12.00, 18.305, 1.45, 15.20, 18.318, 4.60, C_RUG, 13);
+  op.box(12.10, 18.3, 3.62, 15.10, 18.74, 4.58, C_SOFA, 13);
+  op.box(12.10, 18.74, 4.32, 15.10, 19.16, 4.58, C_SOFA, 13);
+  op.box(12.10, 18.3, 2.75, 13.05, 18.74, 3.62, C_SOFA, 13);
+  op.box(12.10, 18.74, 2.75, 12.34, 19.16, 4.58, C_SOFA, 13);
+  for (let i=0; i<3; i++) op.box(12.6 + i*0.85, 18.74, 4.10, 13.02 + i*0.85, 19.10, 4.28, i===1?C_SAGE:C_TERRA, 13);
+  op.cyl(13.85, 2.55, 18.3, 18.68, 0.44, C_MARBLE, 16, 16);
+  op.cyl(14.42, 2.82, 18.3, 18.60, 0.28, C_WALNUT, 4, 14);
+  // Marble + fluted walnut TV wall
+  op.box(12.20, 18.3, 0.22, 15.10, 21.35, 0.28, C_WALNUT, 15);
+  op.box(12.75, 18.95, 0.28, 14.55, 20.55, 0.34, C_MARBLE, 16);
+  op.box(12.90, 19.18, 0.34, 14.40, 20.06, 0.39, C_DARK, 5); // 70" TV
+  op.box(12.35, 18.52, 0.28, 14.95, 18.88, 0.72, C_WALNUT, 4); // floating console
+  op.box(12.40, 18.49, 0.32, 14.90, 18.52, 0.38, C_LED, 10);
+  addPotPlant(15.12, 18.3, 0.78, 1.7, 0.26);
+  addLight(6.8, 21.32, 2.4, 6.6, 18.3, 21.5, false);
+  addLight(10.1, 21.32, 3.1, 5.8, 18.3, 21.5, false);
+  addLight(13.6, 21.32, 2.5, 6.8, 18.3, 21.5, true);
+
+  // TUM: Altar room + Laundry tower + Rooftop tea lounge with festoon lights + Solar PV
+  op.box(4.86, 21.5, 0.22, 4.96, 23.85, 3.70, C_WALL, 1); // solid wall sealing altar from elevator!
+  op.box(4.86, 23.62, 3.70, 4.96, 23.85, 4.78, C_WALL, 1); // header above Tum back EI60 door
+  op.box(7.34, 21.5, 0.22, 7.46, 23.85, 1.75, C_WALL, 1);
+  op.box(7.34, 21.5, 3.25, 7.46, 23.85, 4.78, C_WALL, 1);
+  gls.glassX(7.40, 21.5, 1.75, 23.62, 2.48, C_GLASS_C); // fixed glass panel beside terrace door
+  op.box(7.37, 21.5, 1.75, 7.43, 23.62, 1.79, C_BRONZE, 5);
+  op.box(7.37, 21.5, 2.46, 7.43, 23.62, 2.50, C_BRONZE, 5);
+  op.box(7.34, 23.62, 1.75, 7.46, 23.85, 3.25, C_WALL, 1); // header above altar terrace opening
+  op.box(4.96, 21.5, 1.35, 4.995, 23.8, 3.65, C_WALNUT, 15);
+  op.cylX(23.18, 2.50, 4.98, 5.02, 0.36, C_LED, 10, 20); // lotus halo (vertical X-facing disc)
+  op.box(5.06, 21.5, 1.72, 5.72, 22.77, 3.28, C_WALNUT, 4); // altar facing NE (+X)
+  op.cyl(5.38, 2.50, 22.77, 22.98, 0.11, C_BRASS, 17, 12);
+  op.cyl(5.38, 1.98, 22.77, 23.12, 0.08, C_BRASS, 17, 10);
+  op.cyl(5.38, 3.02, 22.77, 23.12, 0.08, C_BRASS, 17, 10);
+  // Laundry WPC tower (washer + dryer with round glass drums)
+  op.box(7.55, 21.5, 1.72, 8.28, 23.55, 2.48, C_WHITE, 11);
+  op.cylX(22.05, 2.10, 8.26, 8.31, 0.23, C_DARK, 5, 16);
+  op.cylX(22.88, 2.10, 8.26, 8.31, 0.23, C_DARK, 5, 16);
+  // Terrace tea table + 4 chairs + pergola + glowing festoon bulbs
+  op.cyl(13.5, 2.5, 21.5, 22.18, 0.08, C_BRONZE, 5, 10);
+  op.cyl(13.5, 2.5, 22.18, 22.24, 0.68, C_MARBLE, 16, 16);
+  addChair(13.5, 21.5, 1.48, 0, 1, C_WOOD); addChair(13.5, 21.5, 3.52, 0, -1, C_WOOD);
+  addChair(12.48, 21.5, 2.5, 1, 0, C_WOOD); addChair(14.52, 21.5, 2.5, -1, 0, C_WOOD);
+  for (let pi = 0, px = 11.8; px <= 15.6; pi++, px += 0.54) {
+    op.box(px, 23.78, 0.22, px + 0.07, 23.95, 4.78, C_SOFFIT, 4);
+    if (pi % 2 === 0) for (let pz = 0.85; pz <= 4.2; pz += 1.1) {
+      op.sphere(px+0.03, 23.62, pz, 0.048, 0.048, 0.048, C_LED, 10, 6, 4);
+    }
+  }
+  // Upper Tum roof: Solar PV 10x550W + 2000L tank + VRV AC
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) op.box(0.4 + c*1.15, 24.20, 0.35 + r*2.15, 1.45 + c*1.15, 24.28, 2.30 + r*2.15, C_SOLAR, 12);
+  op.cyl(6.5, 1.1, 24.0, 25.4, 0.58, C_STEEL, 5, 14);
+  op.box(6.15, 24.0, 3.1, 7.05, 25.2, 4.3, C_WHITE, 5);
+  addLight(6.2, 23.7, 2.5, 5.0, 21.5, 24.0, true);
+  addLight(13.5, 23.6, 2.5, 7.0, 21.5, 24.5, false);
+
+  const lightPosArr = new Float32Array(40 * 4);
+  const lightYArr = new Float32Array(40 * 2);
+  lights.slice(0, 40).forEach((l, i) => { lightPosArr.set(l.pos, i * 4); lightYArr.set(l.yr, i * 2); });
+  const staticOpBuf = op.toBuf();
+  const staticGlsBuf = gls.toBuf();
+
+  // ==================== ANIMATED GLASS ELEVATOR CABIN & DOORS ====================
+  const elevCabOp = new Mesh(), elevCabGls = new Mesh();
+  elevCabOp.box(2.12, 0.0, 0.32, 3.52, 0.08, 1.76, C_MARBLE, 16); // floor
+  elevCabOp.box(2.12, 2.16, 0.32, 3.52, 2.24, 1.76, C_BRONZE, 5); // roof
+  elevCabOp.box(2.26, 2.13, 0.46, 3.38, 2.16, 1.62, C_LED, 10);   // backlit ceiling
+  elevCabOp.box(2.12, 0.08, 0.32, 3.52, 2.16, 0.38, C_WALNUT, 15); // right wall wood
+  elevCabOp.box(2.12, 0.08, 0.32, 2.18, 2.16, 1.76, C_BRONZE, 5); // back frame
+  elevCabOp.box(2.17, 0.24, 0.44, 2.19, 2.02, 1.64, C_LED, 10); // backlit mirror halo
+  elevCabOp.box(2.185, 0.28, 0.48, 2.20, 1.98, 1.60, [0.76,0.84,0.89], 11); // back mirror glass
+  elevCabOp.box(2.22, 0.90, 0.42, 2.25, 0.94, 1.66, C_BRASS, 17); // brass handrail
+  elevCabOp.box(2.22, 0.90, 0.40, 3.42, 0.94, 0.43, C_BRASS, 17);
+  elevCabOp.box(3.40, 0.95, 1.50, 3.46, 1.45, 1.68, C_DARK, 5);   // COP panel
+  elevCabGls.glassZ(1.75, 2.16, 0.08, 3.48, 2.16, C_GLASS_C);     // panoramic glass side!
+  const cabOpBuf = elevCabOp.toBuf();
+  const cabGlsBuf = elevCabGls.toBuf();
+
+  // Two sliding elevator door leaves (built at Y=0, closed Z=0.64..1.04 and 1.04..1.44; slide ±0.39m along Z!)
+  function makeDoorLeaf(z0, z1) {
+    const o = new Mesh(), g = new Mesh();
+    o.box(3.52, 0.02, z0, 3.58, 2.14, z0+0.05, C_BRONZE, 5);
+    o.box(3.52, 0.02, z1-0.05, 3.58, 2.14, z1, C_BRONZE, 5);
+    o.box(3.52, 0.02, z0, 3.58, 0.09, z1, C_BRONZE, 5);
+    o.box(3.52, 2.08, z0, 3.58, 2.14, z1, C_BRONZE, 5);
+    g.glassX(3.55, 0.09, z0+0.05, 2.08, z1-0.05, C_GLASS);
+    return { op: o.toBuf(), gls: g.toBuf() };
+  }
+  const doorLeft = makeDoorLeaf(0.64, 1.04);
+  const doorRight = makeDoorLeaf(1.04, 1.44);
+
+  // ==================== DYNAMIC: SLIDING DOORS, UNIFIED INTERACTABLE DOORS, CURTAINS & SW LOUVERS ====================
+  let dynOpBuf = null, dynGlsBuf = null;
+  const DOORS = [
+    // --- Evacuation / Fire EI60 Doors (every floor X=4.91 back door to evacuation lobby/stair + T1 exterior exit!) ---
+    { id:'t1_rear_fire', fi:0, axis:'X', pos:0.10, a:1.87, b:2.82, h:2.24, style:'fire',         hinge:'min', swing:-1, open:false, exitX:0.22, label:'cửa thoát hiểm ra ngõ cứu hỏa (EI60)' },
+    { id:'t1_shop_fire', fi:0, axis:'X', pos:4.91, a:2.74, b:3.52, h:2.20, style:'fire',         hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm Shop T1 (EI60)' },
+    { id:'t1_corr_fire', fi:0, axis:'X', pos:4.91, a:3.72, b:4.72, h:2.20, style:'ei60-glass',   hinge:'max', swing:-1, open:false, label:'cửa sảnh thang / thoát hiểm T1' },
+    { id:'lung_lobby',   fi:1, axis:'X', pos:4.91, a:3.74, b:4.74, h:2.12, style:'ei60-glass',   hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm Lửng → cầu thang' },
+    { id:'t2_lobby',     fi:2, axis:'X', pos:4.91, a:3.66, b:4.74, h:2.20, style:'ei60-glass',   hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm T2 → cầu thang' },
+    { id:'t3_lobby',     fi:3, axis:'X', pos:4.91, a:3.80, b:4.74, h:2.20, style:'ei60-frosted', hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm T3 → cầu thang' },
+    { id:'t4_lobby',     fi:4, axis:'X', pos:4.91, a:3.54, b:4.52, h:2.20, style:'ei60-frosted', hinge:'min', swing:-1, open:false, label:'cửa thoát hiểm T4 → cầu thang' },
+    { id:'t5_lobby',     fi:5, axis:'X', pos:4.91, a:3.80, b:4.74, h:2.20, style:'ei60-frosted', hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm T5 → cầu thang' },
+    { id:'t6_lobby',     fi:6, axis:'X', pos:4.91, a:3.78, b:4.74, h:2.20, style:'ei60-glass',   hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm T6 → cầu thang' },
+    { id:'tum_lobby',    fi:7, axis:'X', pos:4.91, a:3.72, b:4.72, h:2.12, style:'ei60-glass',   hinge:'max', swing:-1, open:false, label:'cửa thoát hiểm Tum → cầu thang' },
+    // --- Family Storey Interior Privacy Doors ---
+    { id:'t3_mom',       fi:3, axis:'Z', pos:3.78, a:5.55, b:6.50, h:2.20, style:'wood',         hinge:'min', swing:-1, open:false, label:'cửa phòng ngủ Mẹ (T3)' },
+    { id:'t3_mombath',   fi:3, axis:'X', pos:8.72, a:2.22, b:3.08, h:2.20, style:'frosted',      hinge:'min', swing:-1, open:false, label:'cửa phòng tắm Mẹ (T3)' },
+    { id:'t3_study',     fi:3, axis:'X', pos:11.52,a:3.80, b:4.74, h:2.20, style:'glass',        hinge:'max', swing:1,  open:false, label:'cửa phòng Làm việc (T3)' },
+    { id:'t4_bath',      fi:4, axis:'X', pos:8.72, a:2.15, b:2.95, h:2.20, style:'frosted',      hinge:'min', swing:1,  open:false, label:'cửa phòng tắm Master (T4)' },
+    { id:'t4_master',    fi:4, axis:'X', pos:11.52,a:3.20, b:4.16, h:2.20, style:'frosted',      hinge:'max', swing:1,  open:false, label:'cửa phòng ngủ Master (T4)' },
+    { id:'t5_c2',        fi:5, axis:'Z', pos:3.78, a:5.55, b:6.50, h:2.20, style:'wood',         hinge:'min', swing:-1, open:false, label:'cửa phòng ngủ Con 2 (T5)' },
+    { id:'t5_wc2',       fi:5, axis:'X', pos:8.72, a:2.25, b:3.00, h:2.20, style:'frosted',      hinge:'max', swing:-1, open:false, label:'cửa WC2 (T5)' },
+    { id:'t5_c1',        fi:5, axis:'X', pos:11.52,a:3.80, b:4.74, h:2.20, style:'wood',         hinge:'max', swing:1,  open:false, label:'cửa phòng ngủ Con 1 (T5)' },
+    { id:'t5_wc1',       fi:5, axis:'Z', pos:2.12, a:12.48,b:13.27,h:2.20, style:'frosted',      hinge:'max', swing:1,  open:false, label:'cửa WC1 (T5)' },
+    { id:'tum_terrace',  fi:7, axis:'X', pos:7.40, a:2.50, b:3.25, h:2.12, style:'glass',        hinge:'max', swing:1,  open:false, label:'cửa ra sân thượng (Tum)' },
+  ];
+  // --- Core Rear WC / Storage Doors (every floor T1..Tum) ---
+  LEVELS.forEach((lv, i) => {
+    const isWC = ['T1','LUNG','T2','T3','T6'].includes(lv.id);
+    DOORS.push({ id:`core_wc_${i}`, fi:i, axis:'Z', pos:1.865, a:1.05, b:1.82, h:2.08, style:'wood', hinge:'min', swing:-1, open:false, label:`cửa ${isWC ? 'WC sau' : 'kho sau'} (${lv.short})` });
+  });
+
+  function drawDoorLeafBox(o, g, x0, z0, x1, z1, y0, y1, style, alongZ, isFireBarPosX) {
+    const isSolid = (style === 'fire' || style === 'wood');
+    if (isSolid) {
+      o.box(x0, y0 + 0.01, z0, x1, y1 - 0.03, z1, style === 'fire' ? C_FIRE : C_WALNUT, style === 'fire' ? 5 : 4);
+    } else {
+      const f = 0.065;
+      const gCol = (style === 'frosted' || style === 'ei60-frosted') ? C_GLASS_F : C_GLASS_C;
+      o.box(x0, y0 + 0.01, z0, x1, y0 + 0.14, z1, C_BRONZE, 5); // kickplate
+      o.box(x0, y1 - 0.10, z0, x1, y1 - 0.03, z1, C_BRONZE, 5); // top rail
+      o.box(x0, y0 + 1.00, z0, x1, y0 + 1.06, z1, C_BRONZE, 5); // mid rail
+      if (alongZ) {
+        const xm = (x0 + x1) * 0.5;
+        o.box(x0, y0 + 0.14, z0, x1, y1 - 0.10, z0 + f, C_BRONZE, 5);
+        o.box(x0, y0 + 0.14, z1 - f, x1, y1 - 0.10, z1, C_BRONZE, 5);
+        g.glassX(xm, y0 + 0.14, z0 + f, y1 - 0.10, z1 - f, gCol);
+      } else {
+        const zm = (z0 + z1) * 0.5;
+        o.box(x0, y0 + 0.14, z0, x0 + f, y1 - 0.10, z1, C_BRONZE, 5);
+        o.box(x1 - f, y0 + 0.14, z0, x1, y1 - 0.10, z1, C_BRONZE, 5);
+        g.glassZ(zm, x0 + f, y0 + 0.14, x1 - f, y1 - 0.10, gCol);
+      }
+    }
+    // Hardware: panic push-bar on fire/EI60 doors, brass lever handles on interior doors
+    const isFire = (style === 'fire' || style === 'ei60-glass' || style === 'ei60-frosted');
+    if (isFire && alongZ && isFireBarPosX) {
+      o.box(x1, y0 + 0.99, z0 + 0.10, x1 + 0.05, y0 + 1.06, z1 - 0.10, C_STEEL, 5);
+    } else if (alongZ) {
+      const hz = (z0 + z1) * 0.5;
+      o.box(x0 - 0.03, y0 + 0.96, hz - 0.07, x1 + 0.03, y0 + 1.01, hz + 0.07, C_BRASS, 17);
+    } else {
+      const hx = (x0 + x1) * 0.5;
+      o.box(hx - 0.07, y0 + 0.96, z0 - 0.03, hx + 0.07, y0 + 1.01, z1 + 0.03, C_BRASS, 17);
+    }
+  }
+  function drawDoor(o, g, d) {
+    const y0 = LEVELS[d.fi].y, y1 = y0 + d.h, w = d.b - d.a;
+    const isFire = (d.style === 'fire' || d.style === 'ei60-glass' || d.style === 'ei60-frosted');
+    if (d.axis === 'X') {
+      // Static bronze frame
+      o.box(d.pos-0.045, y0, d.a-0.025, d.pos+0.045, y1, d.a+0.025, C_BRONZE, 5);
+      o.box(d.pos-0.045, y0, d.b-0.025, d.pos+0.045, y1, d.b+0.025, C_BRONZE, 5);
+      o.box(d.pos-0.045, y1-0.035, d.a-0.025, d.pos+0.045, y1+0.02, d.b+0.025, C_BRONZE, 5);
+      // Glowing green EXIT sign above every evacuation/fire door on the room (+X) side
+      if (isFire) {
+        const ex = d.exitX !== undefined ? d.exitX : d.pos + 0.05;
+        const zm = (d.a + d.b) * 0.5;
+        o.box(ex, y1 + 0.05, zm - 0.21, ex + 0.04, y1 + 0.20, zm + 0.21, C_EXIT, 10);
+      }
+      if (!d.open) {
+        drawDoorLeafBox(o, g, d.pos-0.026, d.a+0.025, d.pos+0.026, d.b-0.025, y0, y1, d.style, true, true);
+      } else {
+        const hz = d.hinge === 'min' ? d.a + 0.025 : d.b - 0.025;
+        const lx0 = Math.min(d.pos, d.pos + d.swing * (w - 0.05));
+        const lx1 = Math.max(d.pos, d.pos + d.swing * (w - 0.05));
+        drawDoorLeafBox(o, g, lx0, hz-0.024, lx1, hz+0.024, y0, y1, d.style, false, false);
+      }
+    } else {
+      o.box(d.a-0.025, y0, d.pos-0.045, d.a+0.025, y1, d.pos+0.045, C_BRONZE, 5);
+      o.box(d.b-0.025, y0, d.pos-0.045, d.b+0.025, y1, d.pos+0.045, C_BRONZE, 5);
+      o.box(d.a-0.025, y1-0.035, d.pos-0.045, d.b+0.025, y1+0.02, d.pos+0.045, C_BRONZE, 5);
+      if (!d.open) {
+        drawDoorLeafBox(o, g, d.a+0.025, d.pos-0.026, d.b-0.025, d.pos+0.026, y0, y1, d.style, false, false);
+      } else {
+        const hx = d.hinge === 'min' ? d.a + 0.025 : d.b - 0.025;
+        const lz0 = Math.min(d.pos, d.pos + d.swing * (w - 0.05));
+        const lz1 = Math.max(d.pos, d.pos + d.swing * (w - 0.05));
+        drawDoorLeafBox(o, g, hx-0.024, lz0, hx+0.024, lz1, y0, y1, d.style, true, false);
+      }
+    }
+  }
+  function addCurtainPairX(o, g, xDrape, xSheer, y0, y1, z0, z1, amt, col, showRod=false) {
+    const half = (z1 - z0) * 0.5;
+    const sheerT = clamp(amt / 0.5, 0, 1);
+    const drapeT = clamp((amt - 0.5) / 0.5, 0, 1);
+    const minSw = Math.min(0.14, half * 0.15);
+    const minDw = Math.min(0.28, half * 0.24);
+    const sw = lerp(minSw, half + 0.01, sheerT);
+    const dw = lerp(minDw, half * 0.30, sheerT) + (half + 0.01 - half * 0.30) * drapeT;
+    if (showRod) o.box(xDrape - 0.018, y1 - 0.015, z0 - 0.02, xDrape + 0.018, y1 + 0.015, z1 + 0.02, C_BRONZE, 5);
+    // Sheer voile (window-side, translucent pleated)
+    if (sw > 0.04) {
+      g.glassX(xSheer, y0 + 0.02, z0, y1 - 0.01, z0 + sw, C_SHEER, 20);
+      g.glassX(xSheer, y0 + 0.02, z1 - sw, y1 - 0.01, z1, C_SHEER, 20);
+    }
+    // Blackout linen drape (room-side, opaque pleated casting soft shadow)
+    o.box(xDrape - 0.04, y0 + 0.02, z0, xDrape + 0.04, y1 - 0.01, z0 + dw, col, 20);
+    o.box(xDrape - 0.04, y0 + 0.02, z1 - dw, xDrape + 0.04, y1 - 0.01, z1, col, 20);
+    // Subtle tie-back pleat depth strips when stacked open
+    if (drapeT < 0.85) {
+      for (const side of [z0 + dw - 0.03, z1 - dw + 0.01]) {
+        o.box(xDrape - 0.055, y0 + 0.02, side, xDrape + 0.055, y1 - 0.01, side + 0.02, col, 20);
+      }
+    }
+  }
+  function addRollerBlindX(o, g, x, y0, y1, z0, z1, amt, col, translucent=false) {
+    const h = (y1 - y0) * (0.05 + 0.93 * amt);
+    o.box(x - 0.022, y1 - 0.06, z0, x + 0.022, y1, z1, C_BRONZE, 5); // roller cassette
+    if (translucent && amt > 0.02) g.glassX(x, y1 - h, z0 + 0.02, y1 - 0.05, z1 - 0.02, [col[0], col[1], col[2], 0.58], 13);
+    else o.box(x - 0.012, y1 - h, z0 + 0.02, x + 0.012, y1 - 0.05, z1 - 0.02, col, 13);
+    o.box(x - 0.018, y1 - h - 0.025, z0 + 0.02, x + 0.018, y1 - h, z1 - 0.02, C_BRASS, 17); // bottom weight bar
+  }
+  function addRollerBlindZ(o, g, z, y0, y1, x0, x1, amt, col, translucent=false) {
+    const h = (y1 - y0) * (0.05 + 0.93 * amt);
+    o.box(x0, y1 - 0.06, z - 0.022, x1, y1, z + 0.022, C_BRONZE, 5); // roller cassette
+    if (translucent && amt > 0.02) g.glassZ(z, x0 + 0.02, y1 - h, x1 - 0.02, y1 - 0.05, [col[0], col[1], col[2], 0.58], 13);
+    else o.box(x0 + 0.02, y1 - h, z - 0.012, x1 - 0.02, y1 - 0.05, z + 0.012, col, 13);
+    o.box(x0 + 0.02, y1 - h - 0.025, z - 0.018, x1 - 0.02, y1 - h, z + 0.018, C_BRASS, 17);
+  }
+  function rebuildDynamic() {
+    freeBuf(dynOpBuf); freeBuf(dynGlsBuf);
+    const o = new Mesh(), g = new Mesh();
+    const open = document.getElementById('doorsOpen').checked;
+    const lvAmt = parseFloat(document.getElementById('louverSlide').value);
+    const curtAmt = parseFloat(document.getElementById('curtainSlide').value);
+    if (!open) {
+      g.glassX(15.93, 0, 0.26, 2.75, 4.74, C_GLASS);
+      for (const lv of LEVELS.slice(2, 7)) g.glassX(15.93, lv.y+0.04, 1.36, lv.y+lv.h-0.19, 3.64, C_GLASS);
+    }
+    // Unified interactable fire/evacuation & interior doors across T1..Tum
+    for (const d of DOORS) drawDoor(o, g, d);
+    // --- PLACE-SUITABLE INTERIOR CURTAINS & BLINDS (strictly INSIDE every glass pane!) ---
+    // 1. T1 Shop NE front sunscreen roller blinds (shop bays only, leaving corridor door 3.70..4.70 clear!)
+    for (const [z0, z1] of [[0.28,1.34],[1.42,2.48],[2.56,3.56]]) {
+      addRollerBlindX(o, g, 15.74, 0.06, 2.70, z0, z1, curtAmt, [0.90,0.88,0.84], true);
+    }
+    for (const [z0, z1] of [[0.28,1.34],[1.42,2.48],[2.56,3.59],[3.67,4.72]]) {
+      addRollerBlindX(o, g, 15.74, 2.82, 5.78, z0, z1, curtAmt, [0.90,0.88,0.84], true);
+    }
+    // T1 Shop <-> Private Corridor glass roller blinds (shop side Z=3.55)
+    for (const [x0, x1] of [[6.02,8.82],[8.86,11.66],[11.70,14.48]]) {
+      addRollerBlindZ(o, g, 3.55, 1.02, 2.68, x0, x1, curtAmt, [0.88,0.86,0.82], false);
+    }
+    // 2. Lửng acoustic glass office roller blinds (inside Lửng X=9.68)
+    for (const [z0, z1] of [[0.24,1.36],[1.38,2.49],[2.51,3.62],[3.64,4.76]]) {
+      addRollerBlindX(o, g, 9.68, 3.34, 5.74, z0, z1, curtAmt, [0.86,0.84,0.80], true);
+    }
+    // 3. T2 Open Office NE: 4 banded commercial sunscreen roller blinds (inside glass X=15.70) + lobby glass blinds (X=4.99)
+    for (const [z0, z1] of [[0.24,1.34],[1.38,2.48],[2.52,3.62],[3.66,4.76]]) {
+      addRollerBlindX(o, g, 15.70, 5.94, 8.72, z0, z1, curtAmt, [0.86,0.85,0.82], curtAmt < 0.75);
+    }
+    for (const [z0, z1] of [[0.24,1.35],[1.40,2.48],[2.52,3.60]]) {
+      addRollerBlindX(o, g, 4.99, 5.94, 8.82, z0, z1, curtAmt, [0.88,0.86,0.83], false);
+    }
+    // 4. T3..T6 Family Storeys NE facade: 2-layer pleated linen drape + sheer voile (X=15.56 / 15.70 — 37cm INSIDE glass!)
+    const curtCols = {
+      T3: [0.76, 0.75, 0.72], // Working room: slate-greige (anti-glare)
+      T4: [0.72, 0.66, 0.60], // Master: luxe warm taupe
+      T5: [0.72, 0.78, 0.72], // Con 1: soft muted sage
+      T6: [0.86, 0.83, 0.78]  // Living: airy cream-linen
+    };
+    for (const lv of LEVELS.slice(3, 7)) {
+      const yt = lv.y + lv.h - 0.24;
+      addCurtainPairX(o, g, 15.56, 15.70, lv.y, yt, 0.24, 4.76, curtAmt, curtCols[lv.id], false);
+    }
+    // 5. Atrium interior curtains & roller blinds (strictly inside each room!)
+    addCurtainPairX(o, g, 8.52, 8.63, 9.0, 11.86, 0.24, 1.58, curtAmt, [0.86,0.82,0.76], true); // T3 Mom's room: cozy 2-layer linen!
+    addRollerBlindX(o, g, 11.60, 9.04, 11.86, 0.24, 1.58, curtAmt, [0.74,0.73,0.70], false);     // T3 Working room: anti-glare blind
+    addRollerBlindX(o, g, 8.64, 12.14, 14.96, 0.24, 1.58, curtAmt, [0.86,0.84,0.80], false);     // T4 Master Bath: waterproof privacy blind
+    addRollerBlindX(o, g, 11.60, 12.14, 14.96, 0.24, 1.58, curtAmt, [0.74,0.68,0.62], false);    // T4 Master Bed: blackout blind
+    addRollerBlindX(o, g, 8.64, 15.24, 18.06, 0.24, 1.58, curtAmt, [0.76,0.81,0.85], false);     // T5 Con 2: slate-blue blackout blind
+    addRollerBlindX(o, g, 8.64, 18.34, 21.26, 0.24, 1.58, curtAmt, [0.90,0.88,0.84], true);      // T6 Kitchen: sheer midday blind
+    addRollerBlindX(o, g, 11.60, 18.34, 21.26, 0.24, 1.58, curtAmt, [0.90,0.88,0.84], true);     // T6 Living: sheer midday blind
+    // 6. Tum Altar <-> Terrace translucent linen blind (inside altar room X=7.31)
+    addRollerBlindX(o, g, 7.31, 21.54, 23.60, 1.77, 3.23, curtAmt, [0.88,0.84,0.78], true);
+    // 7. Rear SW corridor sunscreen roller blinds (T2..Tum, inside glass X=0.17 for afternoon sun!)
+    for (const lv of LEVELS.slice(2, 8)) {
+      addRollerBlindX(o, g, 0.17, lv.y + 0.18, lv.y + lv.h - 0.18, 1.89, 2.80, curtAmt, [0.86,0.85,0.82], true);
+    }
+    if (lvAmt > 0.02) {
+      const bladeH = 0.03 + 0.14 * lvAmt;
+      for (const lv of LEVELS) for (let y = lv.y + 0.35; y < lv.y + lv.h - 0.25; y += 0.32)
+        o.box(-0.08, y, 3.00, 0.02, y + bladeH, 4.60, C_BRONZE, 5);
+    }
+    dynOpBuf = o.toBuf(); dynGlsBuf = g.toBuf();
+  }
+
+  // ==================== DYNAMIC: 7-STOREY NEIGHBORS ====================
+  let nbrOpBuf = null, nbrGlsBuf = null;
+  const nbrState = { left: true, right: true, opp: true, back: false };
+  function add7FHouse(o, g, x0, z0, x1, z1, faceSide, tint, hVar=0) {
+    const H = 23.6 + hVar;
+    o.box(x0, -0.25, z0, x1, H, z1, tint, 6);
+    o.box(x0-0.05, H, z0-0.05, x1+0.05, H+0.35, z1+0.05, [0.56,0.55,0.53], 6);
+    const fx = faceSide === '+X' ? x1 + 0.03 : x0 - 0.03;
+    const bx = faceSide === '+X' ? x0 - 0.03 : x1 + 0.03;
+    for (let f = 0; f < 7; f++) {
+      const yf = f * 3.30;
+      if (f > 0) {
+        const bx0 = faceSide === '+X' ? x1 : x0 - 0.60;
+        const bx1 = faceSide === '+X' ? x1 + 0.60 : x0;
+        o.box(bx0, yf-0.14, z0+0.12, bx1, yf, z1-0.12, [0.70,0.69,0.66], 6);
+        g.glassX(faceSide === '+X' ? bx1-0.03 : bx0+0.03, yf, z0+0.14, yf+0.95, z1-0.14, [0.52,0.60,0.66,0.32]);
+      }
+      const wx0 = Math.min(fx, fx + (faceSide === '+X' ? 0.04 : -0.04));
+      const wx1 = Math.max(fx, fx + (faceSide === '+X' ? 0.04 : -0.04));
+      const mz = (z0 + z1) * 0.5;
+      o.box(wx0, yf+0.82, z0+0.66, wx1, yf+0.88, z1-0.66, [0.34,0.35,0.37], 5);
+      o.box(wx0, yf+2.48, z0+0.66, wx1, yf+2.54, z1-0.66, [0.34,0.35,0.37], 5);
+      o.box(wx0, yf+0.82, z0+0.66, wx1, yf+2.54, z0+0.72, [0.34,0.35,0.37], 5);
+      o.box(wx0, yf+0.82, z1-0.72, wx1, yf+2.54, z1-0.66, [0.34,0.35,0.37], 5);
+      o.box(wx0, yf+0.82, mz-0.025, wx1, yf+2.54, mz+0.025, [0.34,0.35,0.37], 5);
+      g.glassX(fx, yf+0.85, z0+0.70, yf+2.50, z1-0.70, [0.32,0.42,0.52,0.58]);
+      g.glassX(bx, yf+1.10, z0+1.10, yf+2.30, z1-1.10, [0.40,0.48,0.56,0.42]);
+    }
+  }
+  function rebuildNeighbors() {
+    freeBuf(nbrOpBuf); freeBuf(nbrGlsBuf);
+    const o = new Mesh(), g = new Mesh();
+    const tones = [[0.78,0.77,0.74],[0.74,0.75,0.76],[0.80,0.78,0.73],[0.73,0.74,0.77],[0.79,0.79,0.76]];
+    if (nbrState.left)  for (let i=1; i<=3; i++) add7FHouse(o,g, 0, -i*5, 16, -(i-1)*5-0.02, '+X', tones[i%5], (i%2)*0.7);
+    if (nbrState.right) for (let i=0; i<3; i++)  add7FHouse(o,g, 0, 5.02+i*5, 16, 10+i*5, '+X', tones[(i+2)%5], ((i+1)%2)*0.5);
+    if (nbrState.opp)   for (let z=-15; z<20; z+=5) add7FHouse(o,g, 28.0, z+0.02, 44.0, z+4.98, '-X', tones[Math.abs(z/5)%5], (Math.abs(z/5)%3)*0.4);
+    if (nbrState.back)  for (let z=-10; z<15; z+=5) add7FHouse(o,g, -19.5, z+0.02, -3.5, z+4.98, '+X', tones[(Math.abs(z/5)+1)%5], 0.3);
+    nbrOpBuf = o.toBuf(); nbrGlsBuf = g.toBuf(); dirty = true;
+  }
+
+  // ==================== SHADOW FBO ====================
+  const SHADOW_SIZE = 2048;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const emptyVAO = gl.createVertexArray();
+
+  // ==================== ELEVATOR STATE MACHINE ====================
+  const elev = {
+    y: 0.0,
+    floorIdx: 0,
+    targetIdx: 0,
+    door: 0.0,       // 0 = closed, 1 = open
+    state: 'idle',   // 'idle' | 'opening' | 'open' | 'closing' | 'moving'
+    timer: 0,
+    pendingIdx: null,
+    playerInside: false,
+    speed: 2.3       // m/s
+  };
+  function callElevator(idx) {
+    idx = clamp(idx, 0, LEVELS.length - 1);
+    if (elev.state === 'moving') {
+      elev.pendingIdx = idx;
+      return;
+    }
+    if (Math.abs(elev.y - LEVELS[idx].y) < 0.02) {
+      elev.floorIdx = idx; elev.targetIdx = idx;
+      if (elev.state === 'idle' || elev.state === 'closing') elev.state = 'opening';
+      elev.timer = 5.0;
+    } else {
+      elev.targetIdx = idx;
+      elev.state = elev.door > 0.01 ? 'closing' : 'moving';
+    }
+    syncElevUI();
+  }
+  function updateElevator(dt) {
+    const prevY = elev.y, prevDoor = elev.door;
+    if (elev.state === 'opening') {
+      elev.door = Math.min(1, elev.door + dt * 1.8);
+      if (elev.door >= 1) { elev.state = 'open'; elev.timer = 5.5; }
+    } else if (elev.state === 'open') {
+      elev.timer -= dt;
+      if (elev.timer <= 0) {
+        // Don't auto-close if player is standing right inside the doorway threshold!
+        const inDoor = !flyMode && player.x > 3.35 && player.x < 3.80 && player.z > 0.50 && player.z < 1.58 && Math.abs(player.floorY - elev.y) < 0.4;
+        if (!inDoor) elev.state = 'closing';
+      }
+    } else if (elev.state === 'closing') {
+      elev.door = Math.max(0, elev.door - dt * 1.9);
+      if (elev.door <= 0) {
+        elev.state = Math.abs(elev.y - LEVELS[elev.targetIdx].y) > 0.02 ? 'moving' : 'idle';
+      }
+    } else if (elev.state === 'moving') {
+      const ty = LEVELS[elev.targetIdx].y;
+      const diff = ty - elev.y;
+      const step = Math.sign(diff) * Math.min(Math.abs(diff), elev.speed * dt);
+      elev.y += step;
+      // Track closest floor display
+      let best = 0, bd = 99;
+      LEVELS.forEach((lv, i) => { const d = Math.abs(lv.y - elev.y); if (d < bd) { bd = d; best = i; } });
+      elev.floorIdx = best;
+      if (elev.playerInside && !flyMode) {
+        player.floorY = elev.y;
+        player.y = elev.y + EYE_H;
+        player.floorIdx = best;
+        player.stairIdx = -1;
+        activeMapFloor = LEVELS[best].id;
+        syncMapFloorBtns();
+      }
+      if (Math.abs(ty - elev.y) < 0.01) {
+        elev.y = ty; elev.floorIdx = elev.targetIdx;
+        if (elev.playerInside && !flyMode) { player.floorY = ty; player.y = ty + EYE_H; player.floorIdx = elev.targetIdx; }
+        playChime();
+        elev.state = 'opening';
+        if (elev.pendingIdx !== null && elev.pendingIdx !== elev.targetIdx) {
+          elev.targetIdx = elev.pendingIdx; elev.pendingIdx = null;
+        }
+      }
+    }
+    if (prevY !== elev.y || prevDoor !== elev.door) { dirty = true; syncElevUI(); }
+  }
+
+  // ==================== PRESETS & PLAYER PHYSICS ====================
+  const PRESETS = [
+    { id:'ext', label:'Ngoại thất ĐB', fi:0, pos:[24.6, 2.3, 19.2], yaw:-0.47, pitch:0.35, mode:'fp',
+      title:'Ngoại thất mặt tiền Đông Bắc', desc:'Đường 12m (4m+4m) + vỉa hè 2m • Mặt tiền kính Low-E + lam gỗ óc chó + bồn cây xen kẽ' },
+    { id:'street', label:'Đứng vỉa hè', fi:0, pos:[26.5, 1.55, 2.5], yaw:-Math.PI/2, pitch:0.48, mode:'fp',
+      title:'Góc nhìn từ vỉa hè đối diện', desc:'Toàn cảnh 6 tầng + 1 lửng + 1 tum • Thông thoáng 100% không cột điện chắn' },
+    { id:'orbit', label:'Toàn cảnh 360°', fi:3, pos:[0,0,0], yaw:0, pitch:0, mode:'orbit',
+      title:'Toàn cảnh 360° (Orbit)', desc:'Kéo chuột trái xoay • Shift/chuột phải pan • Cuộn chuột zoom' },
+    { id:'t1', label:'T1 Shop', fi:0, pos:[15.35, 1.6, 2.25], yaw:-Math.PI/2, pitch:0.04, mode:'fp',
+      title:'Tầng 1 · Showroom & Thông tầng', desc:'Quầy lễ tân đá marble & lam óc chó, kệ trưng bày đèn LED, đèn chùm 5,9m' },
+    { id:'sanh1', label:'Sảnh Thang T1', fi:0, pos:[4.48, 1.6, 1.95], yaw:-Math.PI/2, pitch:0.0, mode:'fp',
+      title:'Sảnh Thang máy & Thang bộ T1', desc:'Bấm E gọi thang máy kính, hoặc đi vào vế phải thang bộ để leo lên Lửng → Tum!' },
+    { id:'lung', label:'Lửng', fi:1, pos:[5.5, 4.9, 2.3], yaw:Math.PI/2, pitch:-0.05, mode:'fp',
+      title:'Tầng Lửng (+3,3m)', desc:'6 bàn VP + vách kính cách âm nhìn ra thông tầng 5,9m & đèn chùm' },
+    { id:'t2', label:'T2 VP', fi:2, pos:[5.8, 7.5, 2.3], yaw:Math.PI/2, pitch:0.0, mode:'fp',
+      title:'Tầng 2 · Văn phòng thông sàn', desc:'12 bàn làm việc + đèn LED thanh thả + quầy pantry' },
+    { id:'t3lv', label:'T3 Làm việc', fi:3, pos:[12.55, 10.6, 3.08], yaw:0.88, pitch:-0.06, mode:'fp',
+      title:'Tầng 3 · Phòng Làm Việc chính (Engineer)', desc:'Bàn kỹ sư 4 màn hình + PC kính, bàn phụ chống chói, piano + ghế, tủ sách LED, rèm 2 lớp' },
+    { id:'t3me', label:'T3 Phòng Mẹ', fi:3, pos:[5.45, 10.6, 3.15], yaw:0.72, pitch:-0.05, mode:'fp',
+      title:'Tầng 3 · Phòng ngủ Mẹ', desc:'Vách lam gỗ ấm, cửa kính kịch trần nhìn thẳng cây xanh giếng trời 2,8×1,4m' },
+    { id:'t4m', label:'T4 Master', fi:4, pos:[12.1, 13.7, 3.3], yaw:0.95, pitch:-0.04, mode:'fp',
+      title:'Tầng 4 · Phòng ngủ Master', desc:'Giường King tựa vách lam óc chó LED, view mở ra ban công kính Đông Bắc' },
+    { id:'t4b', label:'T4 Tắm Master', fi:4, pos:[5.5, 13.7, 2.4], yaw:0.96, pitch:-0.12, mode:'fp',
+      title:'Tầng 4 · Master Bathroom', desc:'Bồn tắm freestanding bên giếng trời cây xanh, 2 lavabo, gương LED sấy' },
+    { id:'t5c1', label:'T5 Con 1', fi:5, pos:[13.75, 16.8, 3.15], yaw:0.70, pitch:-0.04, mode:'fp',
+      title:'Tầng 5 · Phòng ngủ Con 1 (+ WC1 khép kín)', desc:'Tông xanh sage & gỗ sồi • WC1 đủ bồn cầu, lavabo & sen tắm đứng kính' },
+    { id:'t5c2', label:'T5 Con 2', fi:5, pos:[5.65, 16.8, 2.72], yaw:0.88, pitch:-0.04, mode:'fp',
+      title:'Tầng 5 · Phòng ngủ Con 2 (+ WC2 khép kín)', desc:'Tông xanh xám & gỗ sồi • Bàn học sát giếng trời, WC2 đủ bồn cầu, lavabo & sen tắm' },
+    { id:'t6k', label:'T6 Khách', fi:6, pos:[11.65, 19.9, 2.30], yaw:1.08, pitch:-0.02, mode:'fp',
+      title:'Tầng 6 · Khách / SHC (Penthouse)', desc:'Sofa chữ L bouclé, vách TV đá marble & lam óc chó, cửa lùa kính ĐB' },
+    { id:'t6b', label:'T6 Bếp/Ăn', fi:6, pos:[6.0, 19.9, 3.5], yaw:1.05, pitch:-0.06, mode:'fp',
+      title:'Tầng 6 · Bếp & Khu Ăn', desc:'Bếp chữ L, đảo marble 3 ghế bar, bàn ăn 8 ghế cạnh giếng trời ngập sáng' },
+    { id:'tum', label:'Tum & Sân', fi:7, pos:[10.2, 23.1, 3.2], yaw:1.25, pitch:0.0, mode:'fp',
+      title:'Tầng Tum · Thờ & Sân thượng', desc:'Phòng thờ quay ĐB • Giặt sấy WPC • Pergola gỗ & đèn dây sân thượng' },
+    { id:'back', label:'Ngõ sau TN', fi:0, pos:[-2.2, 1.8, 10.5], yaw:0.65, pitch:0.42, mode:'fp',
+      title:'Ngõ cứu hỏa phía sau (Tây Nam)', desc:'Vách kính thang bộ + lam ngang chắn nắng chiều + cửa thoát hiểm EI60' }
+  ];
+
+  let mode = 'fp', flyMode = false, fpFov = 70, lightMode = 'auto', season = 'equinox', sunHour = 9.2;
+  let playingSun = false, showGrid = false, dirty = true, activeMapFloor = 'T1';
+  const player = { x: 23.8, y: 1.55, z: 15.8, vy: 0, floorY: -0.05, floorIdx: 0, stairIdx: -1, yaw: -0.56, pitch: 0.27 };
+  const orbit = { target: [10, 12.2, 2.5], dist: 45, yaw: 0.88, pitch: 0.28 };
+  const keys = {};
+  let drag = null;
+
+  // Per-floor collision rectangles [x0, z0, x1, z1]
+  function getColliders(fi, stairIdx) {
+    const rects = [];
+    const doorsOpen = document.getElementById('doorsOpen').checked;
+    const isStair = stairIdx >= 0;
+
+    if (isStair) {
+      // Stairwell enclosure + center spine divider
+      rects.push([0, 2.74, 0.26, 4.86], [0, 4.74, 3.70, 5.0]);
+      rects.push([0, 2.74, 3.62, 2.86]);
+      rects.push([1.22, 3.74, 3.62, 3.86]);
+      return rects;
+    }
+
+    const lv = LEVELS[fi];
+    // Closed interactable doors on this floor (applied before fi===0 early return!)
+    for (const d of DOORS) {
+      if (d.fi !== fi || d.open) continue;
+      if (d.axis === 'X') rects.push([d.pos - 0.08, d.a, d.pos + 0.08, d.b]);
+      else rects.push([d.a, d.pos - 0.08, d.b, d.pos + 0.08]);
+    }
+    // Core walls (shared on all floors)
+    rects.push([0, 0, 0.24, fi === 0 ? 1.87 : 5.0]); // rear SW wall (T1 exit door 1.87..2.82 via DOORS)
+    if (fi === 0) rects.push([0, 2.82, 0.24, 5.0]);
+    rects.push([0.22, 1.80, 1.05, 1.92], [1.82, 1.80, 2.02, 1.92]); // core WC divider (door 1.05..1.82!)
+    rects.push([1.98, 0.22, 2.10, 1.87]); // elev left
+    rects.push([2.02, 0.20, 3.62, 0.34]); // elev right/top
+    rects.push([2.02, 1.76, 3.62, 1.88]); // elev bottom glass
+    // Elev front jambs & dynamic closed door
+    rects.push([3.52, 0.22, 3.64, 0.64], [3.52, 1.44, 3.64, 1.87]);
+    const elevAtMe = Math.abs(elev.y - lv.y) < 0.15 && elev.door > 0.72;
+    if (!elevAtMe) rects.push([3.50, 0.60, 3.66, 1.48]);
+    // Stair center divider & T1/Tum caps
+    rects.push([1.22, 3.74, 3.62, 3.86]);
+    rects.push([0.22, 2.76, 3.62, 2.86]);
+    if (fi === 0) rects.push([3.52, 2.82, 3.66, 3.80]); // can't go down from T1
+    if (fi === 7) rects.push([3.52, 3.80, 3.66, 4.78]); // can't go up from Tum
+
+    // Outer party walls
+    if (fi === 0) {
+      // Allow walking around road & alley outside lot! Only block walls on lot perimeter
+      rects.push([0, 0, 16.0, 0.24], [0, 4.76, 16.0, 5.0]);
+      // Shop/corridor divider (EI60 doors 2.74..3.52 & 3.72..4.72 handled by DOORS)
+      rects.push([4.92, 3.56, 15.88, 3.72], [4.84, 0.22, 4.98, 2.74], [4.84, 3.52, 4.98, 3.72]);
+      if (!doorsOpen) rects.push([15.85, 0.22, 16.0, 4.78]);
+      // Front T1 solid mullions at Z=0.22, 3.63, 4.78
+      rects.push([15.85, 0, 16.02, 0.30], [15.85, 3.56, 16.02, 3.70], [15.85, 4.70, 16.02, 5.0]);
+      // Block neighbors when enabled
+      if (nbrState.left) rects.push([0, -15, 16, 0]);
+      if (nbrState.right) rects.push([0, 5, 16, 20]);
+      if (nbrState.opp) rects.push([28, -15, 44, 20]);
+      if (nbrState.back) rects.push([-19.5, -10, -3.5, 15]);
+      // Major T1 furniture
+      rects.push([13.15, 0.60, 14.0, 2.80]);
+      return rects;
+    }
+
+    // Upper floors: enclose lot + balcony railings
+    const xOuter = (fi === 1) ? 9.80 : (fi === 7 ? 16.02 : 17.02);
+    rects.push([0, 0, xOuter, 0.24], [0, 4.76, xOuter, 5.0]);
+    if (fi === 1) {
+      rects.push([9.72, 0.22, 9.82, 4.78]); // Lung railing
+      rects.push([4.84, 0.22, 4.98, 3.72]); // Lung lobby divider (door 3.72..4.78)
+    } else if (fi >= 2 && fi <= 6) {
+      rects.push([16.92, 0, 17.04, 5.0]); // Balcony front railing
+      rects.push([15.85, 0.22, 16.0, 1.36], [15.85, 3.64, 16.0, 4.78]); // fixed side glass
+      if (!doorsOpen) rects.push([15.85, 1.36, 16.0, 3.64]);
+    } else if (fi === 7) {
+      rects.push([15.92, 0, 16.04, 5.0]); // Tum parapet
+      rects.push([4.84, 0.22, 4.98, 3.70]); // Altar lobby solid wall (door 3.72..4.72)
+      rects.push([7.32, 0.22, 7.48, 2.48], [7.32, 3.25, 7.48, 4.78]); // Altar terrace wall + fixed glass (door 2.50..3.25)
+    }
+
+    // Atrium shaft void & glass (T3..Tum)
+    if (fi >= 3) rects.push([8.68, 0.20, 11.56, 1.66]);
+
+    if (fi === 2) {
+      rects.push([4.86, 0.22, 4.98, 3.62]); // VP glass partition (door 3.62..4.78)
+    } else if (fi === 3) {
+      rects.push([4.84, 0.22, 4.98, 3.78]); // Solid wall sealing Mom's room from lobby
+      rects.push([4.92, 3.70, 5.55, 3.86], [6.50, 3.70, 11.52, 3.86]); // Mom door 5.55..6.50
+      rects.push([8.64, 1.62, 8.80, 2.22], [8.64, 3.08, 8.80, 3.78]); // Bath door 2.22..3.08
+      rects.push([11.44, 1.62, 11.60, 3.78]); // Study door 3.80..4.74 (sofa removed for clear entry!)
+      rects.push([5.02, 0.68, 7.08, 2.36]); // Mom bed
+      rects.push([14.26, 0.34, 15.18, 2.48]); // Engineer desk (leaves Z=2.48..3.64 open to balcony!)
+      rects.push([13.86, 3.96, 15.34, 4.72]); // Secondary anti-glare desk (clear of curtain)
+      rects.push([11.73, 0.26, 13.17, 0.88]); // Piano
+      rects.push([11.56, 1.68, 12.04, 3.74]); // Bookcase
+    } else if (fi === 4) {
+      rects.push([4.84, 0.22, 4.98, 3.52], [4.84, 4.54, 4.98, 4.78]); // Solid wall sealing Master Bath from lobby
+      rects.push([4.92, 3.40, 8.72, 3.56]); // Bath wall
+      rects.push([8.64, 1.62, 8.80, 2.15], [8.64, 2.95, 8.80, 3.48]); // Bath door 2.15..2.95
+      rects.push([11.44, 1.62, 11.60, 3.18], [11.44, 4.18, 11.60, 4.78]); // Master partition + frosted fixed panel (door 3.20..4.16)
+      rects.push([12.50, 0.34, 14.60, 2.55]); // King bed
+      rects.push([10.00, 1.94, 11.00, 2.78]); // WIC island
+    } else if (fi === 5) {
+      rects.push([4.84, 0.22, 4.98, 3.78]); // Solid wall sealing Con 2 from lobby
+      rects.push([4.92, 3.70, 5.55, 3.86], [6.50, 3.70, 11.52, 3.86]);
+      rects.push([8.64, 1.62, 8.80, 2.25], [8.64, 3.00, 8.80, 3.78]);
+      rects.push([10.44, 1.62, 10.60, 3.78], [11.44, 1.62, 11.60, 3.78]);
+      rects.push([13.24, 0.22, 13.40, 2.12], [11.52, 2.04, 12.48, 2.20]);
+    } else if (fi === 6) {
+      rects.push([4.84, 0.22, 4.98, 3.76]); // Solid kitchen wall + fixed clear acoustic glass (door 3.78..4.74)
+      rects.push([4.96, 0.22, 8.62, 0.94], [4.96, 0.22, 5.66, 2.68]); // L-kitchen & fridge
+      rects.push([6.30, 1.98, 8.30, 2.94]); // island
+      rects.push([9.00, 2.60, 11.25, 3.64]); // dining table
+      rects.push([12.06, 3.58, 15.14, 4.62], [12.06, 2.72, 13.08, 3.62]); // sofa
+    }
+    return rects;
+  }
+
+  function isBlocked(x, z, fi, stairIdx) {
+    const inTight = stairIdx >= 0 || (x < 4.0 && z > 0.5 && z < 4.8);
+    const rad = inTight ? 0.14 : 0.20;
+    if (x < -28 || x > 48 || z < -30 || z > 36) return true;
+    const rects = getColliders(fi, stairIdx);
+    for (const [x0, z0, x1, z1] of rects) {
+      if (x + rad > x0 && x - rad < x1 && z + rad > z0 && z - rad < z1) return true;
+    }
+    return false;
+  }
+
+  function stairElevation(x, z, si) {
+    const y0 = LEVELS[si].y, y1 = LEVELS[si+1].y, yMid = (y0 + y1) * 0.5;
+    if (x <= 1.22) return yMid;
+    if (z >= 3.80) return lerp(y0, yMid, clamp((3.62 - x) / (3.62 - 1.22), 0, 1));
+    return lerp(yMid, y1, clamp((x - 1.22) / (3.62 - 1.22), 0, 1));
+  }
+
+  function updateWalkPhysics(dt, dx, dz) {
+    // Slide independently on X then Z
+    let nx = player.x + dx, nz = player.z + dz;
+    if (!isBlocked(nx, player.z, player.floorIdx, player.stairIdx)) player.x = nx;
+    if (!isBlocked(player.x, nz, player.floorIdx, player.stairIdx)) player.z = nz;
+
+    // Seamless stair entry / exit transitions
+    if (player.stairIdx < 0) {
+      if (player.x < 3.55 && player.x > 0.22 && player.z >= 3.84 && player.z <= 4.78 && player.floorIdx < LEVELS.length - 1) {
+        player.stairIdx = player.floorIdx; // stepping UP onto Flight 1
+      } else if (player.x < 3.55 && player.x > 0.22 && player.z >= 2.82 && player.z <= 3.76 && player.floorIdx > 0) {
+        player.stairIdx = player.floorIdx - 1; // stepping DOWN onto Flight 2
+      }
+    } else {
+      if (player.x >= 3.64) {
+        player.floorIdx = (player.z <= 3.78) ? player.stairIdx + 1 : player.stairIdx;
+        player.stairIdx = -1;
+        activeMapFloor = LEVELS[player.floorIdx].id;
+        syncMapFloorBtns();
+      }
+    }
+
+    // Target ground height
+    let groundY;
+    if (player.stairIdx >= 0) {
+      groundY = stairElevation(player.x, player.z, player.stairIdx);
+    } else if (elev.playerInside && elev.state === 'moving') {
+      groundY = elev.y;
+    } else if (player.floorIdx === 0 && (player.x > 16.0 || player.x < 0.0)) {
+      if (player.x >= 18.0 && player.x <= 26.0) groundY = -0.20;
+      else if (player.x > 16.0 || player.x < 0.0) groundY = player.x < 0 ? -0.08 : -0.05;
+      else groundY = 0.0;
+    } else {
+      groundY = LEVELS[player.floorIdx].y;
+    }
+
+    // Gravity & jump
+    player.vy -= 14.0 * dt;
+    player.floorY += player.vy * dt;
+    if (player.floorY <= groundY) {
+      player.floorY = (groundY - player.floorY < 0.45) ? lerp(player.floorY, groundY, Math.min(1, dt * 18)) : groundY;
+      if (Math.abs(player.floorY - groundY) < 0.01 || player.floorY < groundY) player.floorY = groundY;
+      player.vy = 0;
+    }
+    player.y = player.floorY + EYE_H;
+
+    // Detect if player is inside elevator cabin
+    elev.playerInside = (player.x >= 2.12 && player.x <= 3.50 && player.z >= 0.34 && player.z <= 1.74 && Math.abs(player.floorY - elev.y) < 0.45);
+  }
+
+  function findInteractable() {
+    if (mode !== 'fp' || flyMode || player.stairIdx >= 0 || elev.playerInside) return null;
+    const fx = Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+    let best = null, bestScore = 99;
+    // Elevator call button (strictly inside lobby X <= 4.80 so you can't press through the solid wall!)
+    if (player.x >= 3.55 && player.x <= 4.80 && player.z >= 0.20 && player.z <= 2.35) {
+      const dx = 3.62 - player.x, dz = 1.25 - player.z, dE = Math.hypot(dx, dz) || 0.001;
+      const dot = Math.max(0, (fx*dx + fz*dz) / dE);
+      best = { type: 'elev' }; bestScore = dE - 0.55 * dot;
+    }
+    // Nearest interactable door on current floor (biased toward where player is facing!)
+    for (const d of DOORS) {
+      if (d.fi !== player.floorIdx) continue;
+      const cx = d.axis === 'X' ? d.pos : (d.a + d.b) * 0.5;
+      const cz = d.axis === 'X' ? (d.a + d.b) * 0.5 : d.pos;
+      const dx = cx - player.x, dz = cz - player.z;
+      const dist = Math.hypot(dx, dz) || 0.001;
+      const along = d.axis === 'X' ? Math.abs(dz) : Math.abs(dx);
+      const perp  = d.axis === 'X' ? Math.abs(dx) : Math.abs(dz);
+      const halfW = (d.b - d.a) * 0.5;
+      if (dist < 1.45 && along <= halfW + 0.55 && perp <= 1.25) {
+        const dot = Math.max(0, (fx*dx + fz*dz) / dist);
+        const score = dist - 0.55 * dot;
+        if (score < bestScore) { best = { type: 'door', door: d }; bestScore = score; }
+      }
+    }
+    // Contextual curtain hint when standing near an interior window/atrium curtain (and no elevator/door is closer)
+    if (!best) {
+      const fi = player.floorIdx, px = player.x, pz = player.z;
+      const nearNE = fi >= 0 && fi <= 6 && fi !== 1 && px >= 13.6 && px <= 15.55 && pz >= 0.24 && pz <= 4.76;
+      const nearAtr = fi >= 3 && fi <= 6 && ((px >= 7.1 && px <= 8.55) || (px >= 11.65 && px <= 13.0 && fi !== 5)) && pz >= 0.22 && pz <= 2.35;
+      const nearLung = fi === 1 && px >= 8.1 && px <= 9.65;
+      const nearTum = fi === 7 && px >= 5.8 && px <= 7.28 && pz >= 1.5 && pz <= 3.5;
+      const nearSW = fi >= 2 && fi <= 7 && px >= 0.24 && px <= 1.15 && pz >= 1.85 && pz <= 2.85;
+      if (nearNE || nearAtr || nearLung || nearTum || nearSW) return { type: 'curtain' };
+    }
+    return best;
+  }
+  function cycleCurtain() {
+    const cur = parseFloat(document.getElementById('curtainSlide').value);
+    setCurtain(cur < 0.25 ? 0.5 : (cur < 0.85 ? 1.0 : 0.0), true);
+  }
+  function triggerInteract() {
+    const it = findInteractable();
+    if (!it) return;
+    if (it.type === 'elev') callElevator(player.floorIdx);
+    else if (it.type === 'door') {
+      it.door.open = !it.door.open;
+      document.getElementById('allDoorsOpen').checked = DOORS.every(d => d.open);
+      rebuildDynamic(); syncElevUI(); dirty = true;
+    } else if (it.type === 'curtain') {
+      cycleCurtain();
+    }
+  }
+  function syncElevUI() {
+    const lv = LEVELS[elev.floorIdx];
+    const arrow = elev.state === 'moving' ? (elev.targetIdx > elev.floorIdx ? '▲' : '▼') : '•';
+    document.getElementById('elevDisp').textContent = `${lv.short} · ${arrow}`;
+    document.getElementById('elevMiniStatus').textContent = `TM: ${lv.short}${elev.state==='moving'?arrow:''}`;
+    document.querySelectorAll('.elev-btn').forEach(b => {
+      const i = parseInt(b.dataset.i);
+      b.classList.toggle('here', i === elev.floorIdx && elev.state !== 'moving');
+      b.classList.toggle('target', i === elev.targetIdx && (elev.state === 'moving' || elev.state === 'closing'));
+    });
+
+    const it = findInteractable();
+    const prompt = document.getElementById('interactPrompt');
+    const kbd = document.getElementById('interactKey');
+    if (it && it.type === 'elev') {
+      const txt = (elev.floorIdx === player.floorIdx && elev.door > 0.5)
+        ? 'Cửa đang mở — bước vào cabin'
+        : `Gọi thang máy (đang ở ${lv.short})`;
+      kbd.textContent = 'E';
+      document.getElementById('interactText').textContent = txt;
+      prompt.classList.remove('hidden');
+    } else if (it && it.type === 'door') {
+      kbd.textContent = 'E';
+      document.getElementById('interactText').textContent = (it.door.open ? 'Đóng ' : 'Mở ') + it.door.label;
+      prompt.classList.remove('hidden');
+    } else if (it && it.type === 'curtain') {
+      const cv = parseFloat(document.getElementById('curtainSlide').value);
+      const pct = Math.round(cv * 100);
+      const nextLbl = cv < 0.25 ? 'kéo rèm voan (50%)' : (cv < 0.85 ? 'đóng kín rèm (100%)' : 'mở hết rèm (0%)');
+      kbd.textContent = 'R';
+      document.getElementById('interactText').textContent = `Rèm cửa: ${pct}% — bấm R để ${nextLbl}`;
+      prompt.classList.remove('hidden');
+    } else {
+      prompt.classList.add('hidden');
+    }
+    document.getElementById('elevPanel').classList.toggle('hidden', !(mode === 'fp' && elev.playerInside && !flyMode));
+  }
+
+  function applyPreset(p) {
+    document.getElementById('roomTitle').textContent = p.title;
+    document.getElementById('roomDesc').textContent = p.desc;
+    document.getElementById('roomBadge').textContent = LEVELS[p.fi].short;
+    activeMapFloor = LEVELS[p.fi].id;
+    if (p.mode === 'orbit') {
+      mode = 'orbit';
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    } else {
+      mode = 'fp';
+      player.x = p.pos[0]; player.z = p.pos[2];
+      player.floorIdx = p.fi; player.stairIdx = -1; player.vy = 0;
+      const gy = (p.fi === 0 && (p.pos[0] > 16 || p.pos[0] < 0))
+        ? (p.pos[0] >= 18 && p.pos[0] <= 26 ? -0.20 : (p.pos[0] < 0 ? -0.08 : -0.05))
+        : LEVELS[p.fi].y;
+      player.floorY = gy;
+      player.y = gy + EYE_H;
+      player.yaw = p.yaw; player.pitch = p.pitch;
+      elev.playerInside = false;
+    }
+    syncModeUI();
+    document.querySelectorAll('.room-btn').forEach(b => b.classList.toggle('active', b.dataset.id === p.id));
+    syncMapFloorBtns();
+    syncElevUI();
+    dirty = true;
+  }
+
+  // Build UI buttons
+  const strip = document.getElementById('roomsStrip');
+  PRESETS.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'room-btn'; b.dataset.id = p.id; b.textContent = p.label;
+    b.onclick = () => applyPreset(p);
+    strip.appendChild(b);
+  });
+  const mfWrap = document.getElementById('mapFloors');
+  LEVELS.forEach(lv => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mf-btn'; b.dataset.fl = lv.id; b.textContent = lv.short;
+    b.onclick = () => { activeMapFloor = lv.id; syncMapFloorBtns(); drawMinimap(); };
+    mfWrap.appendChild(b);
+  });
+  const eGrid = document.getElementById('elevGrid');
+  LEVELS.slice().reverse().forEach((lv) => {
+    const idx = LEVELS.indexOf(lv);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'elev-btn'; b.dataset.i = idx;
+    b.innerHTML = `${lv.short} <small>[${idx+1}]</small>`;
+    b.onclick = () => callElevator(idx);
+    eGrid.appendChild(b);
+  });
+  document.getElementById('interactPrompt').onclick = triggerInteract;
+  document.getElementById('elevOpenBtn').onclick = () => { if (elev.state !== 'moving') { elev.state = 'opening'; elev.timer = 5.5; } };
+  document.getElementById('elevCloseBtn').onclick = () => { if (elev.state === 'open' || elev.state === 'opening') elev.state = 'closing'; };
+
+  function syncMapFloorBtns() { document.querySelectorAll('.mf-btn').forEach(b => b.classList.toggle('active', b.dataset.fl === activeMapFloor)); }
+  function syncModeUI() {
+    document.getElementById('modeFP').classList.toggle('active', mode === 'fp');
+    document.getElementById('modeOrbit').classList.toggle('active', mode === 'orbit');
+    const fb = document.getElementById('btnFly');
+    fb.classList.toggle('active', flyMode);
+    fb.textContent = flyMode ? '🪽 Bay tự do (V)' : '🚶 Chặn tường (V)';
+  }
+
+  function getSunDir(hour, sea) {
+    const lat = 21.03 * Math.PI / 180;
+    const decl = (sea === 'summer' ? 23.4 : (sea === 'winter' ? -23.4 : 0)) * Math.PI / 180;
+    const ha = (hour - 12.0) * 15 * Math.PI / 180;
+    const sinAlt = Math.sin(lat)*Math.sin(decl) + Math.cos(lat)*Math.cos(decl)*Math.cos(ha);
+    const alt = Math.asin(clamp(sinAlt, -0.99, 0.99));
+    const cosAlt = Math.cos(alt) || 0.001;
+    const sinAz = -Math.cos(decl)*Math.sin(ha) / cosAlt;
+    const cosAz = (Math.sin(decl) - Math.sin(lat)*sinAlt) / (Math.cos(lat)*cosAlt);
+    const compN = cosAz * cosAlt, compE = sinAz * cosAlt;
+    return V3.norm([(compN + compE)*0.7071, sinAlt, (-compN + compE)*0.7071]);
+  }
+  function updateSunUI() {
+    const tm = Math.round(sunHour * 60), hh = Math.floor(tm/60), mm = tm % 60;
+    const tag = sunHour < 7.5 ? 'Sáng sớm' : (sunHour < 11 ? 'Sáng ĐB' : (sunHour < 13.5 ? 'Trưa GT' : (sunHour < 17 ? 'Chiều TN' : (sunHour < 18.8 ? 'Hoàng hôn' : 'Đêm'))));
+    document.getElementById('sunHourVal').textContent = `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} • ${tag}`;
+    document.querySelectorAll('.time-chip').forEach(c => c.classList.toggle('active', Math.abs(parseFloat(c.dataset.hour) - sunHour) < 0.25));
+  }
+
+  // Minimap
+  const mapC = document.getElementById('minimap'), mctx = mapC.getContext('2d');
+  function drawMinimap() {
+    const W = mapC.width, H = mapC.height, ox = 16, oy = 10, sx = (W - 38) / 17, sy = (H - 20) / 5;
+    mctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--background') || '#0f172a';
+    mctx.fillRect(0, 0, W, H);
+    mctx.fillStyle = 'rgba(239,68,68,0.18)'; mctx.fillRect(0, oy, ox, 5*sy);
+    mctx.fillStyle = 'rgba(34,197,94,0.18)'; mctx.fillRect(ox+16*sx, oy, W-ox-16*sx, 5*sy);
+    mctx.fillStyle = 'rgba(148,163,184,0.18)'; mctx.fillRect(ox, oy, 16*sx, 5*sy);
+    mctx.strokeStyle = '#94a3b8'; mctx.lineWidth = 1.5; mctx.strokeRect(ox, oy, 16*sx, 5*sy);
+    mctx.fillStyle = 'rgba(59,130,246,0.34)'; mctx.fillRect(ox+2.02*sx, oy+0.22*sy, 1.6*sx, 1.65*sy);
+    mctx.fillStyle = 'rgba(148,163,184,0.38)'; mctx.fillRect(ox+0.22*sx, oy+2.82*sy, 3.4*sx, 1.96*sy);
+    if (['T3','T4','T5','T6','TUM'].includes(activeMapFloor)) {
+      mctx.fillStyle = 'rgba(250,204,21,0.45)'; mctx.fillRect(ox+8.72*sx, oy+0.22*sy, 2.8*sx, 1.4*sy);
+    }
+    if (activeMapFloor === 'LUNG') {
+      mctx.fillStyle = 'rgba(250,204,21,0.30)'; mctx.fillRect(ox+9.77*sx, oy+0.22*sy, 6.0*sx, 4.56*sy);
+    }
+    const px = clamp(ox + player.x*sx, 4, W-4), py = clamp(oy + player.z*sy, 4, H-4);
+    const ang = Math.atan2(-Math.cos(player.yaw), Math.sin(player.yaw));
+    mctx.fillStyle = 'rgba(59,130,246,0.35)';
+    mctx.beginPath(); mctx.moveTo(px, py); mctx.arc(px, py, 14, ang-0.5, ang+0.5); mctx.closePath(); mctx.fill();
+    mctx.fillStyle = '#ef4444'; mctx.beginPath(); mctx.arc(px, py, 3.5, 0, Math.PI*2); mctx.fill();
+    const flLbl = player.stairIdx >= 0 ? `${LEVELS[player.stairIdx].short}→${LEVELS[player.stairIdx+1].short}` : LEVELS[player.floorIdx].short;
+    document.getElementById('coordReadout').textContent = `X ${player.x.toFixed(1)} · Z ${player.z.toFixed(1)} · ${flLbl}`;
+    document.getElementById('roomBadge').textContent = mode === 'orbit' ? '360°' : flLbl;
+  }
+  mapC.addEventListener('click', e => {
+    const r = mapC.getBoundingClientRect();
+    const ox = 16, oy = 10, sx = (mapC.width - 38) / 17, sy = (mapC.height - 20) / 5;
+    const mx = (e.clientX - r.left) * (mapC.width / r.width), my = (e.clientY - r.top) * (mapC.height / r.height);
+    const fi = Math.max(0, LEVELS.findIndex(l => l.id === activeMapFloor));
+    mode = 'fp';
+    player.x = clamp((mx - ox)/sx, -4, 27); player.z = clamp((my - oy)/sy, -4, 10);
+    player.floorIdx = fi; player.stairIdx = -1; player.vy = 0;
+    player.floorY = (fi === 0 && (player.x > 16 || player.x < 0)) ? -0.05 : LEVELS[fi].y;
+    player.y = player.floorY + EYE_H;
+    syncModeUI(); syncElevUI(); dirty = true;
+  });
+
+  // ==================== INPUT ====================
+  function setFpsLock(on) {
+    if (on && mode === 'fp') { try { canvas.requestPointerLock(); } catch {} }
+    else if (!on && document.pointerLockElement === canvas) { try { document.exitPointerLock(); } catch {} }
+  }
+  document.addEventListener('pointerlockchange', () => {
+    const on = document.pointerLockElement === canvas;
+    document.body.classList.toggle('fps-active', on);
+    document.getElementById('crosshair').classList.toggle('hidden', !on);
+    document.getElementById('fpsBanner').classList.toggle('hidden', !on);
+    document.getElementById('walkHint').classList.toggle('hidden', on || controlsHidden);
+    document.getElementById('btnFpsLook').classList.toggle('active', on);
+  });
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    keys[e.code] = true;
+    if (e.code === 'KeyM' && !e.repeat) { e.preventDefault(); setFpsLock(document.pointerLockElement !== canvas); }
+    else if (e.code === 'KeyV' && !e.repeat) {
+      flyMode = !flyMode;
+      if (!flyMode) {
+        // Snap cleanly to nearest valid floor below eye
+        let best = 0;
+        for (let i = LEVELS.length - 1; i >= 0; i--) if (player.y >= LEVELS[i].y + 0.5) { best = i; break; }
+        player.floorIdx = best; player.stairIdx = -1; player.floorY = LEVELS[best].y; player.y = player.floorY + EYE_H; player.vy = 0;
+      }
+      syncModeUI(); syncElevUI(); dirty = true;
+    } else if (e.code === 'KeyE' && !e.repeat && !flyMode) {
+      const it = findInteractable();
+      if (it && it.type !== 'curtain') triggerInteract();
+    } else if (e.code === 'KeyR' && !e.repeat) {
+      cycleCurtain();
+    } else if (e.code === 'Space' && !e.repeat && !flyMode && mode === 'fp') {
+      e.preventDefault();
+      if (Math.abs(player.vy) < 0.05 && !(elev.playerInside && elev.state === 'moving')) player.vy = 4.6;
+    } else if (e.code.startsWith('Digit') && !e.repeat && elev.playerInside) {
+      const n = parseInt(e.code.replace('Digit', '')) - 1;
+      if (n >= 0 && n < LEVELS.length) callElevator(n);
+    } else if (e.code === 'KeyG' && !e.repeat) { showGrid = !showGrid; document.getElementById('showGrid').checked = showGrid; dirty = true; }
+    else if (e.code === 'KeyU' && !e.repeat) { toggleControls(); }
+    else if (e.code === 'KeyH' && !e.repeat) { toggleHud(); }
+    else if (e.code === 'Space') e.preventDefault();
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; drag = null; });
+  window.addEventListener('contextmenu', e => { if (e.target === canvas || document.pointerLockElement === canvas) e.preventDefault(); });
+  window.addEventListener('pointerdown', e => {
+    if (e.button === 2 && mode === 'fp' && (e.target === canvas || document.pointerLockElement === canvas)) {
+      e.preventDefault(); setFpsLock(document.pointerLockElement !== canvas);
+    }
+  }, true);
+  window.addEventListener('mousemove', e => {
+    if (document.pointerLockElement !== canvas || mode !== 'fp') return;
+    player.yaw += (e.movementX || 0) * 0.0022;
+    player.pitch = clamp(player.pitch - (e.movementY || 0) * 0.0020, -1.35, 1.35);
+    syncElevUI(); dirty = true;
+  });
+  canvas.addEventListener('pointerdown', e => {
+    if (document.pointerLockElement === canvas || (mode === 'fp' && e.button === 2)) return;
+    drag = { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || document.pointerLockElement === canvas) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.x = e.clientX; drag.y = e.clientY;
+    if (mode === 'fp') {
+      player.yaw -= dx * 0.004;
+      player.pitch = clamp(player.pitch + dy * 0.0036, -1.35, 1.35);
+      syncElevUI();
+    } else if (drag.pan) {
+      const s = orbit.dist * 0.0012;
+      orbit.target[0] -= Math.cos(orbit.yaw)*dx*s;
+      orbit.target[2] += Math.sin(orbit.yaw)*dx*s;
+      orbit.target[1] = clamp(orbit.target[1] + dy*s, 0, 26);
+    } else {
+      orbit.yaw -= dx * 0.006;
+      orbit.pitch = clamp(orbit.pitch + dy * 0.005, 0.04, 1.38);
+    }
+    dirty = true;
+  });
+  window.addEventListener('pointerup', () => drag = null);
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (mode === 'orbit') orbit.dist = clamp(orbit.dist * (1 + Math.sign(e.deltaY)*0.09), 10, 95);
+    else {
+      const s = -Math.sign(e.deltaY) * 0.55;
+      const dx = Math.sin(player.yaw)*s, dz = -Math.cos(player.yaw)*s;
+      if (flyMode) { player.x += dx; player.z += dz; }
+      else updateWalkPhysics(0.016, dx, dz);
+    }
+    dirty = true;
+  }, { passive: false });
+
+  let controlsHidden = false, toastTimer = null;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+  function toggleControls() {
+    controlsHidden = !controlsHidden;
+    document.body.classList.toggle('controls-hidden', controlsHidden);
+    document.querySelector('.card-controls').classList.toggle('hidden', controlsHidden);
+    document.getElementById('roomsStrip').classList.toggle('hidden', controlsHidden);
+    document.getElementById('walkHint').classList.toggle('hidden', controlsHidden || document.pointerLockElement === canvas);
+    document.getElementById('btnShowControls').classList.toggle('hidden', !controlsHidden || document.getElementById('hud-root').classList.contains('hidden'));
+    document.getElementById('btnToggleControls').textContent = controlsHidden ? '🎛 Hiện nút (U)' : '🎛 Ẩn nút (U)';
+  }
+  function toggleHud() {
+    const h = document.getElementById('hud-root').classList.toggle('hidden');
+    document.body.classList.toggle('hud-hidden', h);
+    document.getElementById('btnShowHud').classList.toggle('hidden', !h);
+    document.getElementById('btnShowControls').classList.toggle('hidden', h || !controlsHidden);
+  }
+  document.getElementById('modeFP').onclick = () => { mode = 'fp'; syncModeUI(); syncElevUI(); dirty = true; };
+  document.getElementById('modeOrbit').onclick = () => { setFpsLock(false); mode = 'orbit'; syncModeUI(); syncElevUI(); dirty = true; };
+  document.getElementById('btnFpsLook').onclick = () => setFpsLock(document.pointerLockElement !== canvas);
+  document.getElementById('btnFly').onclick = () => window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyV' }));
+  document.getElementById('btnToggleControls').onclick = toggleControls;
+  document.getElementById('btnShowControls').onclick = toggleControls;
+  document.getElementById('btnHideHud').onclick = toggleHud;
+  document.getElementById('btnShowHud').onclick = toggleHud;
+  document.getElementById('btnPlaySun').onclick = () => { playingSun = !playingSun; document.getElementById('playIcon').textContent = playingSun ? '⏸' : '▶'; };
+  document.getElementById('sunHour').oninput = e => { sunHour = parseFloat(e.target.value); updateSunUI(); dirty = true; };
+  document.querySelectorAll('.time-chip').forEach(b => b.onclick = () => { sunHour = parseFloat(b.dataset.hour); document.getElementById('sunHour').value = sunHour; updateSunUI(); dirty = true; });
+  document.querySelectorAll('.season-btn').forEach(b => b.onclick = () => { season = b.dataset.season; document.querySelectorAll('.season-btn').forEach(x => x.classList.toggle('active', x===b)); dirty = true; });
+  document.querySelectorAll('.light-btn').forEach(b => b.onclick = () => { lightMode = b.dataset.lights; document.querySelectorAll('.light-btn').forEach(x => x.classList.toggle('active', x===b)); dirty = true; });
+  document.querySelectorAll('.fov-btn').forEach(b => b.onclick = () => { fpFov = parseFloat(b.dataset.fov); document.querySelectorAll('.fov-btn').forEach(x => x.classList.toggle('active', x===b)); dirty = true; });
+  document.getElementById('showGrid').onchange = e => { showGrid = e.target.checked; dirty = true; };
+  document.getElementById('doorsOpen').onchange = () => { rebuildDynamic(); dirty = true; };
+  document.getElementById('allDoorsOpen').onchange = e => {
+    const v = e.target.checked;
+    DOORS.forEach(d => d.open = v);
+    rebuildDynamic(); syncElevUI(); dirty = true;
+  };
+  function setCurtain(v, notify=false) {
+    v = clamp(v, 0, 1);
+    const pct = Math.round(v * 100);
+    document.getElementById('curtainSlide').value = v;
+    document.getElementById('curtainVal').textContent = pct + '%';
+    document.querySelectorAll('.curt-btn').forEach(b => b.classList.toggle('active', Math.abs(parseFloat(b.dataset.curt) - v) < 0.12));
+    rebuildDynamic(); syncElevUI(); dirty = true;
+    if (notify) {
+      const lbl = pct === 0 ? 'Đang mở (0%)' : (pct === 50 ? 'Voan lọc sáng (50%)' : (pct === 100 ? 'Đóng kín (100%)' : `${pct}%`));
+      showToast(`Rèm cửa: ${lbl}`);
+    }
+  }
+  document.getElementById('curtainSlide').oninput = e => setCurtain(parseFloat(e.target.value));
+  document.querySelectorAll('.curt-btn').forEach(b => b.onclick = () => setCurtain(parseFloat(b.dataset.curt)));
+  document.getElementById('louverSlide').oninput = e => { document.getElementById('louverVal').textContent = Math.round(parseFloat(e.target.value)*100)+'%'; rebuildDynamic(); dirty = true; };
+  function syncNbrBtn() { document.getElementById('btnToggleAllNbr').textContent = (nbrState.left||nbrState.right||nbrState.opp||nbrState.back) ? 'Tắt hết' : 'Bật lại'; }
+  for (const [id, key] of [['nbrLeft','left'],['nbrRight','right'],['nbrOpp','opp'],['nbrBack','back']]) {
+    document.getElementById(id).onchange = e => { nbrState[key] = e.target.checked; syncNbrBtn(); rebuildNeighbors(); };
+  }
+  document.getElementById('btnToggleAllNbr').onclick = () => {
+    const any = nbrState.left||nbrState.right||nbrState.opp||nbrState.back;
+    nbrState.left = !any; nbrState.right = !any; nbrState.opp = !any; nbrState.back = false;
+    document.getElementById('nbrLeft').checked = nbrState.left;
+    document.getElementById('nbrRight').checked = nbrState.right;
+    document.getElementById('nbrOpp').checked = nbrState.opp;
+    document.getElementById('nbrBack').checked = false;
+    syncNbrBtn(); rebuildNeighbors();
+  };
+
+  // ==================== RENDER LOOP ====================
+  function drawBuf(b, ox=0, oy=0, oz=0, offLoc=null) {
+    if (!b || !b.count) return;
+    if (offLoc) gl.uniform3f(offLoc, ox, oy, oz);
+    gl.bindVertexArray(b.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, b.count);
+  }
+  function drawElevDoors(pass, offLoc) {
+    // Draw closed landing doors on all floors; slide open on current elevator floor!
+    for (let i = 0; i < LEVELS.length; i++) {
+      const openAmt = (Math.abs(elev.y - LEVELS[i].y) < 0.08) ? elev.door * 0.39 : 0.0;
+      const ly = LEVELS[i].y;
+      drawBuf(doorLeft[pass], 0, ly, -openAmt, offLoc);
+      drawBuf(doorRight[pass], 0, ly, openAmt, offLoc);
+    }
+  }
+
+  let lastT = performance.now(), lastShadowKey = '', cachedLightVP = null;
+  function frame(now) {
+    const dt = Math.min((now - lastT) / 1000, 0.05);
+    lastT = now;
+
+    if (playingSun) {
+      sunHour += dt * 0.9; if (sunHour > 21.5) sunHour = 5.5;
+      document.getElementById('sunHour').value = sunHour; updateSunUI(); dirty = true;
+    }
+    updateElevator(dt);
+
+    if (mode === 'fp') {
+      let fw = 0, rt = 0, up = 0;
+      if (keys.KeyW || keys.ArrowUp) fw += 1;
+      if (keys.KeyS || keys.ArrowDown) fw -= 1;
+      if (keys.KeyD || keys.ArrowRight) rt += 1;
+      if (keys.KeyA || keys.ArrowLeft) rt -= 1;
+      if (flyMode) {
+        if (keys.Space || keys.KeyE) up += 1;
+        if (keys.KeyC || keys.KeyQ) up -= 1;
+        if (fw || rt || up) {
+          const spd = (keys.ShiftLeft || keys.ShiftRight ? 9.0 : 4.2) * dt;
+          const len = Math.hypot(fw, rt) || 1;
+          const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+          player.x = clamp(player.x + (sy*fw + cy*rt)/len*spd, -26, 48);
+          player.z = clamp(player.z + (-cy*fw + sy*rt)/len*spd, -28, 34);
+          player.y = clamp(player.y + up*spd, 0.6, 38);
+          for (let i = LEVELS.length - 1; i >= 0; i--) if (player.y >= LEVELS[i].y + 0.2) { activeMapFloor = LEVELS[i].id; player.floorIdx = i; break; }
+          syncMapFloorBtns(); dirty = true;
+        }
+      } else {
+        const spd = (keys.ShiftLeft || keys.ShiftRight ? 5.6 : 2.9) * dt;
+        const len = Math.hypot(fw, rt) || 1;
+        const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+        const dx = (fw || rt) ? (sy*fw + cy*rt)/len*spd : 0;
+        const dz = (fw || rt) ? (-cy*fw + sy*rt)/len*spd : 0;
+        const prevY = player.y, prevX = player.x, prevZ = player.z, prevIn = elev.playerInside;
+        updateWalkPhysics(dt, dx, dz);
+        if (dx || dz || prevY !== player.y || prevX !== player.x || prevZ !== player.z || prevIn !== elev.playerInside) {
+          syncElevUI(); dirty = true;
+        }
+      }
+    }
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rw = Math.floor(canvas.clientWidth * dpr), rh = Math.floor(canvas.clientHeight * dpr);
+    if (canvas.width !== rw || canvas.height !== rh) { canvas.width = rw; canvas.height = rh; dirty = true; }
+
+    if (dirty) {
+      dirty = false;
+      const sunDir = getSunDir(sunHour, season);
+      const dayFactor = smoothstep(-0.08, 0.14, sunDir[1]);
+      const twilight = smoothstep(-0.18, -0.02, sunDir[1]) * (1.0 - smoothstep(-0.02, 0.14, sunDir[1]));
+      const intLightAmt = lightMode === 'on' ? 1.0 : (lightMode === 'off' ? 0.0 : clamp(1.0 - dayFactor*1.15, 0.0, 1.0));
+
+      let camPos, camFwd;
+      if (mode === 'fp') {
+        camPos = [player.x, player.y, player.z];
+        camFwd = V3.norm([Math.sin(player.yaw)*Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw)*Math.cos(player.pitch)]);
+      } else {
+        camPos = [
+          orbit.target[0] + orbit.dist*Math.cos(orbit.pitch)*Math.sin(orbit.yaw),
+          orbit.target[1] + orbit.dist*Math.sin(orbit.pitch),
+          orbit.target[2] + orbit.dist*Math.cos(orbit.pitch)*Math.cos(orbit.yaw)
+        ];
+        camFwd = V3.norm(V3.sub(orbit.target, camPos));
+      }
+      const camRight = V3.norm(V3.cross(camFwd, [0,1,0]));
+      const camUp = V3.cross(camRight, camFwd);
+      const aspect = rw / Math.max(rh, 1);
+      const fovRad = (mode === 'fp' ? fpFov : 48) * Math.PI / 180;
+      const vp = mat4Mul(mat4Perspective(fovRad, aspect, 0.08, 260), mat4LookAt(camPos, V3.add(camPos, camFwd), [0,1,0]));
+
+      // Shadow pass (cached when sun, scene, and floor band are unchanged)
+      const inside = camPos[0] > 0 && camPos[0] < 16 && camPos[2] > 0 && camPos[2] < 5;
+      const sRad = inside ? 24 : 38;
+      const sCtrY = inside ? Math.round(clamp(camPos[1], 6, 20) / 2) * 2 : 11;
+      const sCtr = [inside ? 9 : 11, sCtrY, 2.5];
+      const luvStr = document.getElementById('louverSlide').value;
+      const curtStr = document.getElementById('curtainSlide').value;
+      const doorKey = DOORS.map(d => d.open ? '1' : '0').join('');
+      const sKey = `${sunHour.toFixed(3)}|${season}|${inside}|${sCtrY}|${nbrState.left}${nbrState.right}${nbrState.opp}${nbrState.back}|${document.getElementById('doorsOpen').checked}|${doorKey}|${luvStr}|${curtStr}|${elev.floorIdx}`;
+      let lightVP = cachedLightVP;
+      if (sKey !== lastShadowKey || !lightVP) {
+        lastShadowKey = sKey;
+        const lEye = [sCtr[0] + sunDir[0]*65, sCtr[1] + Math.max(sunDir[1], 0.08)*65, sCtr[2] + sunDir[2]*65];
+        lightVP = cachedLightVP = mat4Mul(mat4Ortho(-sRad, sRad, -sRad, sRad, 5, 160), mat4LookAt(lEye, sCtr, [0,1,0]));
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+        gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+        gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.useProgram(shadowProg);
+        gl.uniformMatrix4fv(shLoc.lightVP, false, lightVP);
+        drawBuf(staticOpBuf, 0, 0, 0, shLoc.off);
+        drawBuf(dynOpBuf, 0, 0, 0, shLoc.off);
+        drawBuf(nbrOpBuf, 0, 0, 0, shLoc.off);
+        drawBuf(cabOpBuf, 0, elev.y, 0, shLoc.off);
+        drawElevDoors('op', shLoc.off);
+      }
+
+      // Main pass
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, rw, rh);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+
+      gl.disable(gl.DEPTH_TEST); gl.depthMask(false);
+      gl.useProgram(skyProg);
+      gl.uniform3fv(skyLoc.r, camRight); gl.uniform3fv(skyLoc.u, camUp); gl.uniform3fv(skyLoc.f, camFwd);
+      gl.uniform1f(skyLoc.thf, Math.tan(fovRad/2)); gl.uniform1f(skyLoc.asp, aspect);
+      gl.uniform3fv(skyLoc.sun, sunDir); gl.uniform1f(skyLoc.day, dayFactor); gl.uniform1f(skyLoc.twi, twilight);
+      gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
+      gl.useProgram(mainProg);
+      gl.uniformMatrix4fv(mLoc.vp, false, vp);
+      gl.uniformMatrix4fv(mLoc.lightVP, false, lightVP);
+      gl.uniform3fv(mLoc.cam, camPos);
+      gl.uniform3fv(mLoc.sun, sunDir);
+      gl.uniform1f(mLoc.day, dayFactor);
+      gl.uniform1f(mLoc.twi, twilight);
+      gl.uniform1f(mLoc.intL, intLightAmt);
+      gl.uniform1f(mLoc.luv, parseFloat(document.getElementById('louverSlide').value));
+      gl.uniform1f(mLoc.curt, parseFloat(document.getElementById('curtainSlide').value));
+      gl.uniform1f(mLoc.grid, showGrid ? 1.0 : 0.0);
+      gl.uniform1f(mLoc.skyNE, nbrState.opp ? 0.0 : 1.0);
+      gl.uniform1f(mLoc.skySW, nbrState.back ? 0.0 : 1.0);
+      gl.uniform4fv(mLoc.lights, lightPosArr);
+      gl.uniform2fv(mLoc.lightY, lightYArr);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+      gl.uniform1i(mLoc.smap, 0);
+
+      drawBuf(staticOpBuf, 0, 0, 0, mLoc.off);
+      drawBuf(dynOpBuf, 0, 0, 0, mLoc.off);
+      drawBuf(nbrOpBuf, 0, 0, 0, mLoc.off);
+      drawBuf(cabOpBuf, 0, elev.y, 0, mLoc.off);
+      drawElevDoors('op', mLoc.off);
+
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      drawBuf(nbrGlsBuf, 0, 0, 0, mLoc.off);
+      drawBuf(staticGlsBuf, 0, 0, 0, mLoc.off);
+      drawBuf(dynGlsBuf, 0, 0, 0, mLoc.off);
+      drawBuf(cabGlsBuf, 0, elev.y, 0, mLoc.off);
+      drawElevDoors('gls', mLoc.off);
+      gl.depthMask(true);
+
+      drawMinimap();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  rebuildDynamic();
+  rebuildNeighbors();
+  updateSunUI();
+  applyPreset(PRESETS[0]);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PA1 · Thang cuối nhà — Đất Dịch Vụ Tây Tựu (5×16m)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --fg: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --secondary: #dbeafe;
+      --secondary-fg: #1e3a8a;
+      --success: #15803d;
+      --warning: #b45309;
+      --error: #dc2626;
+      --c-rent: #2563eb;
+      --c-living: #0d9488;
+      --c-bed: #7c3aed;
+      --c-work: #d97706;
+      --c-bath: #0284c7;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --sidebar: #0b1220;
+        --fg: #f1f5f9;
+        --muted: #94a3b8;
+        --border: #334155;
+        --primary: #60a5fa;
+        --primary-fg: #0b1220;
+        --secondary: #1e3a8a;
+        --secondary-fg: #dbeafe;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+        --c-rent: #60a5fa;
+        --c-living: #2dd4bf;
+        --c-bed: #a78bfa;
+        --c-work: #fbbf24;
+        --c-bath: #38bdf8;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 20px 16px 36px; display: flex; flex-direction: column; gap: 16px; }
+    @media (min-width: 640px) { .wrap { padding: 24px 24px 44px; } }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    h1 { margin: 0; font-size: 1.2rem; font-weight: 700; letter-spacing: -0.01em; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--primary); color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--card)); }
+    .badge.archive { border-color: var(--warning); color: var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--card)); }
+    .meta-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--muted); }
+    .meta-list { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); }
+    .meta-list strong { color: var(--fg); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .card-pad { padding: 12px 14px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; }
+    .ctrl-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+    .ctrl-label { color: var(--muted); font-weight: 600; }
+    .seg { display: inline-flex; }
+    .seg-btn {
+      padding: 5px 10px; font-size: 12px; border: 1px solid var(--border);
+      background: transparent; color: var(--muted); cursor: pointer; font-family: inherit;
+    }
+    .seg-btn:first-child { border-radius: 6px 0 0 6px; }
+    .seg-btn:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--secondary); color: var(--secondary-fg); border-color: var(--primary);
+      position: relative; z-index: 1; text-decoration: underline; text-underline-offset: 2px; font-weight: 600;
+    }
+    .pills { display: flex; overflow-x: auto; gap: 6px; padding: 2px 0; scrollbar-width: none; scroll-snap-type: inline proximity; }
+    .pills::-webkit-scrollbar { display: none; }
+    .floor-pill {
+      flex: none; white-space: nowrap; scroll-snap-align: start;
+      padding: 6px 11px; font-size: 12px; border: 1px solid var(--border); border-radius: 6px;
+      background: var(--card); color: var(--muted); cursor: pointer; font-family: inherit;
+    }
+    .floor-pill:hover { color: var(--fg); border-color: var(--primary); }
+    .floor-pill[aria-pressed="true"] {
+      background: var(--primary); color: var(--primary-fg); border-color: var(--primary);
+      text-decoration: underline; text-underline-offset: 2px; font-weight: 600;
+    }
+    .floor-pill span { opacity: 0.78; }
+    .main-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+    @media (min-width: 1024px) { .main-grid { grid-template-columns: 270px minmax(0, 1fr); } }
+    .section-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .section-head strong { font-size: 13px; }
+    .section-floor { cursor: pointer; transition: filter 120ms ease; }
+    .section-floor rect { pointer-events: all; }
+    .section-floor text { pointer-events: none; }
+    .section-floor:hover { filter: brightness(1.06); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+    .swatch-line { width: 14px; height: 3px; display: inline-block; flex: none; background: var(--error); }
+    .plan-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    .plan-head { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .plan-head h2 { margin: 0 0 4px; font-size: 1rem; font-weight: 700; }
+    .plan-head p { margin: 0; font-size: 12px; color: var(--muted); }
+    .svg-wrap { padding: 14px; overflow-x: auto; background: var(--bg); }
+    .notes { padding: 10px 16px; border-top: 1px solid var(--border); background: var(--sidebar); font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .sched-head { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; }
+    .sched-grid { display: grid; grid-template-columns: 1fr; background: var(--border); gap: 1px; }
+    @media (min-width: 640px) { .sched-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .room-item { background: var(--card); padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .room-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .room-name { font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .room-area { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); flex: none; }
+    .room-desc { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 600px; }
+    th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--sidebar); color: var(--muted); font-weight: 600; }
+    tr.active-row td { background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+    tr.clickable-row { cursor: pointer; }
+    tr.clickable-row:hover td { background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+    .banner { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--warning); background: color-mix(in srgb, var(--warning) 10%, var(--card)); font-size: 12px; color: var(--fg); }
+    svg text { user-select: none; font-family: inherit; }
+    @media print {
+      body { background: #fff; color: #000; }
+      .controls, .pills { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="head-row">
+        <h1>PA1 · Thang cuối nhà — Đất Dịch Vụ Tây Tựu (5×16m) <span class="badge ">Phương án chính</span><span class="badge "><a href="3d_fps.html">Mô hình 3D</a></span></h1>
+        <span class="meta-mono">80 m² · 6 tầng + 1 lửng + 1 tum · Cao ~24,0 m · FAR ~6,73</span>
+      </div>
+      <div class="meta-list">
+        <span><strong>Trước (ĐB):</strong> Vỉa hè 2m + đường 4m+4m + vỉa hè 2m (12m)</span>
+        <span><strong>Sau (TN):</strong> Ngõ cứu hỏa tiêu chuẩn</span>
+        <span><strong>Xây dựng:</strong> Hết đất 5,0 × 16,0 m (lọt lòng 4,56 × 15,56 m)</span>
+        <span><strong>Ban công ĐB (T2–T6):</strong> Đua 1,0 m (tạm tính)</span>
+      </div>
+    </header>
+    
+    <div id="app" style="display:flex;flex-direction:column;gap:14px"></div>
+  </div>
+  <script>
+    
+    const PLAN_META = { id: 'pa1', t1ExitY: 2.35 };
+    function coreRooms(isT1, isTum, wcLabel) {
+      const rooms = [
+        { x: 0.22, y: 2.82, w: 3.40, h: 1.96, zone: 'core', name: 'Thang bộ', sub: '2 vế 0,94m', area: '6,7 m²', kind: 'stair-u', detail: 'Thang bộ chữ U (19 bậc, cao ~16,3cm), chiếu nghỉ mở cửa sổ ra ngõ cứu hỏa.' },
+        { x: 2.02, y: 0.22, w: 1.60, h: 1.65, zone: 'core', name: 'Thang máy', sub: '450 kg', area: '2,6 m²', kind: 'elev', detail: 'Thang máy không phòng máy (MRL) 450kg, cửa mở 750–800mm quay thẳng ra sảnh — vừa xe lăn cho Mẹ.' },
+        { x: 0.22, y: 1.87, w: 3.40, h: 0.95, zone: 'core', name: isT1 ? '← Lối thoát hiểm' : 'Hành lang sau', sub: 'rộng 0,95m', area: '3,2 m²', detail: isT1 ? 'Chạy thẳng từ sảnh thang ra cửa thoát hiểm ngõ cứu hỏa Tây Nam.' : 'Dẫn vào WC sau và cửa sổ/ô thoát hiểm ra ngõ cứu hỏa Tây Nam.' },
+        { x: 3.62, y: 0.22, w: 1.30, h: 4.56, zone: 'core', name: 'Sảnh thang', sub: '1,30m', area: '5,9 m²', vertical: true, detail: 'Sảnh chờ rộng 1,30m, xe lăn đẩy thẳng vào thang máy. Đóng cửa kính EI60 tại trục 4,92m cho tầng thuê.' }
+      ];
+      rooms.push(isTum
+        ? { x: 0.22, y: 0.22, w: 1.80, h: 1.65, zone: 'core', name: 'Kỹ thuật', sub: 'lọc nước/tủ', area: '3,0 m²', detail: 'Đặt bộ lọc nước tổng, bơm tăng áp, biến tần Solar PV (nếu lắp).' }
+        : { x: 0.22, y: 0.22, w: 1.80, h: 1.65, zone: wcLabel.includes('WC') ? 'bath' : 'core', name: wcLabel, sub: '1,8×1,65m', area: '3,0 m²', detail: wcLabel.includes('WC') ? 'WC chung/phụ thoáng trực tiếp ra ngõ cứu hỏa, kèm trục hộp kỹ thuật MEP.' : 'Ô phụ sau thang máy: kho vali/tủ đồ mùa đông hoặc phòng giặt nhanh.' }
+      );
+      return rooms;
+    }
+
+    function getFloor(floorId, st) {
+      const rent3 = st.rental === '3floor';
+      const t1Shop = st.t1Mode === 'shop';
+      const balcony = { x: 16.0, y: 0.22, w: 1.0, h: 4.56, zone: 'outdoor', name: 'Ban công', sub: '1,0m', area: '4,6 m²', vertical: true, detail: 'Ban công hở hướng Đông Bắc đua 1,0m ngoài chỉ giới đường đỏ (tạm tính, kiểm tra lại GPXD 1/500).' };
+      const atrium = { x: 8.72, y: 0.22, w: 2.80, h: 1.40, zone: 'void', name: 'Giếng trời', sub: '2,8×1,4m', area: '3,9 m²', detail: rent3 ? 'Nới rộng 2,80×1,40m (+26%). Bắt đầu từ sàn T3 thẳng lên mái Tum (+24,55m có chớp gió 4 phía). Trần T2 kín cách âm & ngăn cháy.' : 'Nới rộng 2,80×1,40m (+26%). Bắt đầu từ sàn T2 thẳng lên mái Tum (+24,55m có chớp gió 4 phía).' };
+
+      switch (floorId) {
+        case 'T1':
+          return t1Shop ? {
+            title: 'Tầng 1 · Cho thuê Shop + Lối đi riêng',
+            shortFunc: 'Shop ~37 m² + Hành lang riêng 1,15m + WC',
+            shortNote: 'Cho thuê · Vách ngăn cháy EI60',
+            tag: 'rent',
+            summary: 'Mặt bằng kinh doanh ~37 m² vuông vắn (mặt tiền kính 3,4m), tách khỏi hành lang riêng 1,15m bằng vách ngăn cháy EI60.',
+            rooms: [
+              ...coreRooms(true, false, 'WC chung'),
+              { x: 4.92, y: 0.22, w: 10.86, h: 3.41, zone: 'rent', name: 'Mặt bằng Shop / Showroom', sub: '10,86 × 3,41 m', area: '37,0 m²', detail: 'Phù hợp cửa hàng, spa, nha khoa, showroom, VP giao dịch. Nên dùng vách tháo lắp để đổi sang Gara khi cần.' },
+              { x: 4.92, y: 3.63, w: 10.86, h: 1.15, zone: 'core', name: 'Hành lang đi riêng (GĐ + VP) · Vách EI60', sub: 'rộng 1,15m', area: '12,5 m²', detail: 'Cửa riêng mặt tiền, dẫn thẳng tới thang máy & cửa thoát hiểm sau. Gia đình đi về không xuyên qua shop.' }
+            ],
+            fireLines: [{ x1: 4.92, y1: 3.63, x2: 15.78, y2: 3.63 }, { x1: 4.92, y1: 0.22, x2: 4.92, y2: 3.63 }],
+            notes: ['Cửa thoát hiểm ở x = 0m mở thẳng ra ngõ cứu hỏa Tây Nam.', 'Lưu ý bố trí chỗ đỗ xe gia đình/VP nếu không làm bán hầm.']
+          } : {
+            title: 'Tầng 1 · Gara Ô tô + Xe máy',
+            shortFunc: 'Gara thông sàn ~49,5 m² (1 ô tô + 8–10 xe máy) + WC',
+            shortNote: 'Cửa EI60 ngăn lõi thang',
+            tag: 'garage',
+            summary: 'Toàn bộ ~49,5 m² phía trước để được 1 ô tô + 8–10 xe máy (hoặc 18–20 xe máy) + tủ giày/sảnh đón.',
+            rooms: [
+              ...coreRooms(true, false, 'WC chung'),
+              { x: 4.92, y: 0.22, w: 10.86, h: 4.56, zone: 'garage', name: 'Gara Ô tô + Xe máy + Sảnh đón', sub: '10,86 × 4,56 m', area: '49,5 m²', kind: 'car', detail: 'Đủ 1 ô tô (4,8×2,0m) + 8–10 xe máy + tủ giày/bàn lễ tân nhỏ. Bố trí ổ sạc xe điện & báo cháy nhiệt/khói.' }
+            ],
+            fireLines: [{ x1: 4.92, y1: 0.22, x2: 4.92, y2: 4.78 }],
+            notes: ['Đóng cửa kính/thép ngăn cháy EI60 tại trục 4,92m để ngăn khói nếu xảy ra sự cố sạc xe điện.', 'Bố trí quạt hút khí thải & báo cháy nhiệt liên động.']
+          };
+        case 'LUNG':
+          return {
+            title: 'Tầng Lửng · Cho thuê kèm T1 (~50 m² phủ bì = 62,5% ≤ 65%)',
+            shortFunc: 'Sàn lửng ~22,1 m² + Thông tầng ~27,4 m² + WC',
+            shortNote: 'Khuyên gộp cho thuê kèm T1',
+            tag: 'rent',
+            summary: 'Gộp vào khối cho thuê kèm T1 thành shophouse duplex (~59 m² hữu dụng), giữ ranh an ninh – PCCC – cách âm sạch sẽ.',
+            rooms: [
+              ...coreRooms(false, false, 'WC lửng'),
+              { x: 4.92, y: 0.22, w: 4.85, h: 4.56, zone: 'rent', name: 'Sàn Lửng (VP / Showroom)', sub: '4,85 × 4,56 m', area: '22,1 m²', detail: 'Cho thuê kèm T1 (6–8 chỗ) hoặc tách độc lập bằng vách kính cách âm. Chờ sẵn ô thang sắt nội bộ trong shop nếu khách cần.' },
+              { x: 9.77, y: 0.22, w: 6.01, h: 4.56, zone: 'void', name: 'Thông tầng (cao ~5,9m)', sub: '6,01 × 4,56 m', area: '27,4 m²', detail: 'Lấy sáng mặt tiền Đông Bắc cho cả T1 và Lửng.' }
+            ],
+            fireLines: [{ x1: 4.92, y1: 0.22, x2: 4.92, y2: 4.78 }],
+            notes: ['Tránh giữ Lửng cho gia đình khi T1/T2 đang cho thuê để không bị kẹp giữa khách thuê và ồn/khói dội qua thông tầng.', 'Lắp vách kính cách âm EI60 tại x = 9,77m nếu tách 2 khách thuê hoặc khi T1 là gara.']
+          };
+        case 'T2':
+          return rent3 ? {
+            title: 'Tầng 2 · Sàn Văn phòng cho thuê thông suốt',
+            shortFunc: 'VP thông sàn ~49,5 m² (10–14 chỗ) + WC + BC 1m',
+            shortNote: 'Tổng thuê T1+L+T2 < 200 m²',
+            tag: 'rent',
+            summary: 'Ưu thế lớn nhất của PA1: ~49,5 m² vuông vắn không bị thang cắt đôi, dễ chia lại vách theo mọi nhu cầu.',
+            rooms: [
+              ...coreRooms(false, false, 'WC VP'),
+              { x: 4.92, y: 0.22, w: 10.86, h: 4.56, zone: 'rent', name: 'Sàn Văn phòng thông suốt', sub: '10,86 × 4,56 m · 10–14 chỗ', area: '49,5 m²', detail: 'Pantry mini góc sảnh thang (4,92..6,4m). Trần T2 kín hoàn toàn (giếng trời bắt đầu từ sàn T3) nên cách âm & ngăn cháy tuyệt đối với T3.' },
+              balcony
+            ],
+            fireLines: [{ x1: 4.92, y1: 0.22, x2: 4.92, y2: 4.78 }],
+            notes: ['Tổng sàn kinh doanh T1 + Lửng + T2 ≈ 160–170 m² (dưới mốc 200 m² bảo hiểm cháy nổ bắt buộc theo NĐ 105/2025/NĐ-CP).', 'Lắp công tơ điện/nước phụ riêng + thẻ từ thang máy khóa từ T3 trở lên.']
+          } : {
+            title: 'Tầng 2 · Không gian của Mẹ (ĐB) + Phòng SHC / Đọc sách',
+            shortFunc: 'PN Mẹ 19,4 m² (ĐB) + Tắm bồn 6,1 m² + SHC 17,3 m²',
+            shortNote: 'Tầng ở thấp nhất · Cần cách âm sàn T2',
+            tag: 'bedroom',
+            summary: 'Khi chỉ thuê T1 + Lửng: Mẹ ở tầng thấp nhất, lấy trọn mặt tiền Đông Bắc sáng mát + tắm bồn tắm + SHC ngay cạnh.',
+            rooms: [
+              ...coreRooms(false, false, 'WC tầng'),
+              { x: 4.92, y: 0.22, w: 3.80, h: 4.56, zone: 'living', name: 'Phòng SHC / Đọc sách', sub: '3,80 × 4,56 m', area: '17,3 m²', detail: 'Xem TV, uống trà ngay cạnh phòng Mẹ — Mẹ không phải lên T6 sinh hoạt cùng con cháu.' },
+              atrium,
+              { x: 8.72, y: 1.62, w: 2.80, h: 2.16, zone: 'bath', name: 'Tắm Mẹ (bồn tắm)', sub: '2,8 × 2,16 m', area: '6,1 m²', kind: 'bath-mom', detail: 'Bồn tắm nằm 1,60m thành thấp có thanh vịn + sen đứng riêng + lavabo + WC, cửa sổ thoáng ra giếng trời.' },
+              { x: 8.72, y: 3.78, w: 2.80, h: 1.00, zone: 'core', name: 'Hành lang', sub: '1,0m', area: '2,6 m²', detail: 'Rộng cho xe lăn đi thẳng vào phòng ngủ Mẹ.' },
+              { x: 11.52, y: 0.22, w: 4.26, h: 4.56, zone: 'bedroom', name: 'Phòng ngủ Mẹ', sub: '4,26 × 4,56 m · ĐB', area: '19,4 m²', kind: 'bed', detail: 'Thoáng mát hướng Đông Bắc, ban công trồng cây 1,0m.' },
+              balcony
+            ],
+            fireLines: [],
+            notes: ['Đổ sàn T2 dày 14–15cm + trần thạch cao bông khoáng cách âm cho Lửng và ưu tiên cho thuê mô hình yên tĩnh.', 'Lắp thẻ từ thang máy khóa từ T2 trở lên.']
+          };
+        case 'T3':
+          return rent3 ? {
+            title: 'Tầng 3 · Phòng Làm Việc chính (ĐB) + Phòng Mẹ (sau)',
+            shortFunc: 'Làm việc chính 19,4 m² (ĐB) + PN Mẹ 13,5 m² + Tắm bồn 6,1 m²',
+            shortNote: 'Ngay dưới Master T4 · Mẹ lấy sáng giếng trời',
+            tag: 'work',
+            summary: 'Phòng Làm Việc chính ở mặt tiền Đông Bắc ngập sáng tự nhiên (~19,4 m²), ngay dưới Master T4. Phòng Mẹ (~13,5 m²) + tắm bồn (~6,1 m²) khép kín phía sau.',
+            rooms: [
+              ...coreRooms(false, false, 'WC tầng'),
+              { x: 4.92, y: 0.22, w: 3.80, h: 3.56, zone: 'bedroom', name: 'Phòng ngủ Mẹ', sub: '3,80 × 3,56 m', area: '13,5 m²', kind: 'bed', bedSide: 'left', detail: 'Khép kín với phòng tắm 6,1 m², cửa sổ mở ra giếng trời 2,8×1,4m. Tách biệt với hành lang 1,0m lên phòng làm việc.' },
+              { x: 4.92, y: 3.78, w: 6.60, h: 1.00, zone: 'core', name: 'Hành lang lên phòng LV', sub: 'rộng 1,0m', area: '6,5 m²', detail: 'Dẫn thẳng từ sảnh thang lên phòng làm việc mặt tiền, không đi qua phòng Mẹ.' },
+              atrium,
+              { x: 8.72, y: 1.62, w: 2.80, h: 2.16, zone: 'bath', name: 'Tắm Mẹ (bồn tắm)', sub: '2,8 × 2,16 m', area: '6,1 m²', kind: 'bath-mom', detail: 'Bồn tắm nằm 1,60m thành thấp có thanh vịn + sen đứng riêng + lavabo + WC, thoáng ra giếng trời.' },
+              { x: 11.52, y: 0.22, w: 4.26, h: 4.56, zone: 'work', name: 'Phòng Làm Việc chính', sub: '4,26 × 4,56 m · Mặt tiền ĐB', area: '19,4 m²', detail: 'Đủ 2 bàn WFH rộng, tủ sách lớn, tràn ngập ánh sáng tự nhiên sáng dịu hướng Đông Bắc + ban công 1,0m.' },
+              balcony
+            ],
+            fireLines: [],
+            notes: ['Điểm cần tối ưu ở bước tiếp theo: nếu thuê cả T2, có thể nới giếng trời lên 3,0×1,4m (~4,2 m²) + dùng thang máy kính để phòng Mẹ sáng & thoáng gió hơn.', 'Người ngồi làm việc dùng WC tầng 3,0 m² phía sau thang máy.']
+          } : {
+            title: 'Tầng 3 · Phòng Làm Việc chính (ĐB) + Thư viện / SHC',
+            shortFunc: 'Làm việc chính 19,4 m² (ĐB) + Thư viện/SHC 17,3 m² + WC 4 m²',
+            shortNote: 'Ngay dưới Master T4',
+            tag: 'work',
+            summary: 'Nguyên tầng làm việc & thư giãn nằm ngay dưới Master T4 (chỉ 1 nhịp thang bộ).',
+            rooms: [
+              ...coreRooms(false, false, 'Kho đồ'),
+              { x: 4.92, y: 0.22, w: 3.80, h: 4.56, zone: 'living', name: 'Thư viện / SHC / Khách', sub: '3,80 × 4,56 m', area: '17,3 m²', detail: 'Không gian mở cho sofa đọc sách, đàn piano, tiếp đối tác hoặc làm phòng khách ngủ lại.' },
+              atrium,
+              { x: 8.72, y: 1.62, w: 1.80, h: 2.16, zone: 'bath', name: 'WC phụ', sub: '1,7×2,36', area: '3,9 m²', detail: 'WC cho tầng làm việc, thoáng ra giếng trời.' },
+              { x: 10.52, y: 1.62, w: 1.00, h: 2.16, zone: 'core', name: 'Tủ sách', sub: '0,9m', area: '2,1 m²', vertical: true, detail: 'Tủ hồ sơ/sách âm tường.' },
+              { x: 8.72, y: 3.78, w: 2.80, h: 1.00, zone: 'core', name: 'Hành lang', sub: '1,0m', area: '2,6 m²', detail: 'Lối nối giữa thư viện và phòng làm việc chính.' },
+              { x: 11.52, y: 0.22, w: 4.26, h: 4.56, zone: 'work', name: 'Phòng Làm Việc chính', sub: '4,26 × 4,56 m · Mặt tiền ĐB', area: '19,4 m²', detail: 'Ánh sáng tự nhiên trực tiếp hướng Đông Bắc, ban công 1,0m.' },
+              balcony
+            ],
+            fireLines: [],
+            notes: ['Có thể dùng vách kính lùa giữa Phòng Làm Việc và Thư viện để mở rộng khi tiếp khách.']
+          };
+        case 'T4':
+          return {
+            title: 'Tầng 4 · Master Suite (Ngay trên Làm việc T3, dưới Con T5)',
+            shortFunc: 'PN Master 19,4 m² (ĐB) + WIC 8,9 m² + Tắm lớn 12,4 m²',
+            shortNote: 'Liên thông 1 mạch, bồn tắm nhìn giếng trời',
+            tag: 'bedroom',
+            summary: '1 nhịp thang xuống Phòng Làm Việc (T3), 1 nhịp thang lên Phòng các Con (T5). Master Bath ~12,4 m² nhìn giếng trời cây xanh cực kín đáo.',
+            rooms: [
+              ...coreRooms(false, false, 'Kho / Giặt'),
+              { x: 4.92, y: 0.22, w: 3.80, h: 3.26, zone: 'bath', name: 'Master Bathroom', sub: '3,80 × 3,26 m · Bồn tắm', area: '12,4 m²', kind: 'bath-master', detail: 'Bồn tắm freestanding 1,75m sát vách kính nhìn ra giếng trời cây xanh, cabin tắm đứng 1,1×1,1m, lavabo đôi 1,7m, WC riêng.' },
+              { x: 4.92, y: 3.48, w: 3.80, h: 1.30, zone: 'core', name: 'Lối vào Master', sub: '1,3m + tủ phụ kiện', area: '5,0 m²', detail: 'Cửa khóa riêng tại sảnh thang, vách tủ túi xách/giày dọc tường dưới.' },
+              atrium,
+              { x: 8.72, y: 1.62, w: 2.80, h: 3.16, zone: 'bedroom', name: 'Walk-in Closet', sub: '2,8 × 3,16 m', area: '8,9 m²', detail: 'Phòng thay đồ liên thông giữa Master và phòng tắm, đón sáng từ giếng trời.' },
+              { x: 11.52, y: 0.22, w: 4.26, h: 4.56, zone: 'bedroom', name: 'Phòng ngủ Master', sub: '4,26 × 4,56 m · ĐB', area: '19,4 m²', kind: 'bed-king', detail: 'Giường King 2,0×2,2m, tab đầu giường, ghế đọc sách/bàn trang điểm, ban công ĐB 1,0m.' },
+              balcony
+            ],
+            fireLines: [],
+            notes: ['Ưu điểm riêng của PA1: cả Master Suite liên thông 1 mạch, không phải bước ngang qua sảnh thang.']
+          };
+        case 'T5':
+          return {
+            title: 'Tầng 5 · 2 Phòng ngủ Con (Ngay dưới Khách/Bếp T6)',
+            shortFunc: 'Con 1: 16,0 m² + WC1 3,4 m² · Con 2: 13,5 m² + WC2 3,9 m²',
+            shortNote: 'Ngay dưới T6 · 2 WC khép kín',
+            tag: 'bedroom',
+            summary: 'Các con chạy lên T6 ăn/chơi/sinh hoạt chung chỉ 1 nhịp thang bộ. Mỗi con 1 phòng ngủ độc lập + 1 WC khép kín thoáng ra giếng trời.',
+            rooms: [
+              ...coreRooms(false, false, 'Kho đồ'),
+              { x: 4.92, y: 0.22, w: 3.80, h: 3.56, zone: 'bedroom', name: 'Phòng ngủ Con 2', sub: '3,80 × 3,56 m', area: '13,5 m²', kind: 'bed', bedSide: 'left', detail: 'Cửa sổ lớn mở thẳng ra giếng trời 2,8×1,4m. Giường 1,4–1,6m, bàn học, tủ áo.' },
+              { x: 4.92, y: 3.78, w: 6.60, h: 1.00, zone: 'core', name: 'Hành lang chung', sub: 'rộng 1,0m', area: '6,5 m²', detail: 'Dẫn vào Con 2 và Con 1.' },
+              atrium,
+              { x: 8.72, y: 1.62, w: 1.80, h: 2.16, zone: 'bath', name: 'WC 2', sub: '1,7×2,36', area: '3,9 m²', detail: 'WC khép kín của Con 2, mở cửa sổ ra giếng trời.' },
+              { x: 10.52, y: 1.62, w: 1.00, h: 2.16, zone: 'core', name: 'Tủ đồ', sub: '0,9m', area: '2,1 m²', vertical: true, detail: 'Kho chăn ga/đồ chơi âm tường mở ra hành lang.' },
+              { x: 11.52, y: 0.22, w: 1.80, h: 1.90, zone: 'bath', name: 'WC 1', sub: '1,8×2,0', area: '3,4 m²', detail: 'WC khép kín của Con 1, mở cửa sổ trực tiếp ra giếng trời.' },
+              { x: 11.52, y: 2.12, w: 1.80, h: 2.66, zone: 'bedroom', name: '', sub: '', area: '', hideList: true },
+              { x: 13.32, y: 0.22, w: 2.46, h: 4.56, zone: 'bedroom', name: 'Phòng ngủ Con 1', sub: 'chữ L · ~16,0 m²', area: '16,0 m²', kind: 'bed', detail: 'Gồm góc tủ áo 1,8×2,56m, cửa kính lớn nhìn ban công ĐB 1,0m.' },
+              balcony
+            ],
+            fireLines: [],
+            notes: ['Mẹo: Nếu muốn Con 2 rộng thêm (~16,5 m²), có thể dùng WC 3,0 m² phía sau thang máy thay vì WC2 ở giữa.']
+          };
+        case 'T6':
+          return {
+            title: 'Tầng 6 · Khách – SHC – Bếp – Ăn (Penthouse)',
+            shortFunc: 'Khách/SHC 19,4 m² (ĐB) + Ăn 8,9 m² + Bếp 17,3 m² + WC 3 m²',
+            shortNote: 'Reverse Living · Không ám mùi tầng ngủ',
+            tag: 'living',
+            summary: 'Đưa bếp & khách lên tầng cao nhất: không ám mùi lên tầng ngủ, yên tĩnh & tầm nhìn thoáng nhất nhà.',
+            rooms: [
+              ...coreRooms(false, false, 'WC chung'),
+              { x: 4.92, y: 0.22, w: 3.80, h: 4.56, zone: 'living', name: 'Bếp + Đảo bếp', sub: '3,80 × 4,56 m', area: '17,3 m²', detail: 'Bếp chữ L + đảo bếp, đủ máy rửa bát 600mm, tủ lạnh side-by-side. Ống hút mùi đẩy thẳng ra mặt sau.' },
+              atrium,
+              { x: 8.72, y: 1.62, w: 2.80, h: 3.16, zone: 'living', name: 'Khu Ăn', sub: '6–8 ghế', area: '8,9 m²', detail: 'Bàn ăn gia đình 3 thế hệ ngay cạnh giếng trời ngập sáng, liên thông phòng khách.' },
+              { x: 11.52, y: 0.22, w: 4.26, h: 4.56, zone: 'living', name: 'Phòng Khách / SHC', sub: '4,26 × 4,56 m · ĐB', area: '19,4 m²', detail: 'Sofa chữ L lớn, kệ TV, mở cửa lùa kính lớn ra ban công ĐB 1,0m.' },
+              balcony
+            ],
+            fireLines: [],
+            notes: [rent3 ? 'Khu Khách T6 kiêm Phòng Sinh Hoạt Chung (~19,4 m² liên thông khu ăn ~8,9 m²).' : 'Khi chỉ thuê T1+Lửng, gia đình có thêm cả Phòng SHC riêng ở T2 & Thư viện/SHC ở T3.']
+          };
+        case 'TUM':
+          return {
+            title: 'Tầng Tum · Phòng thờ + Giặt phơi + Sân thượng',
+            shortFunc: 'Phòng thờ 11,3 m² + Giặt phơi 7,4 m² + Sân thượng ĐB ~25,1 m²',
+            shortNote: 'Mái cứng ~24 m² (≤ 30% sàn mái)',
+            tag: 'outdoor',
+            summary: 'Mái cứng giữ gọn ~24 m² (≤ 30% sàn mái 80 m² theo QCVN 03:2022/BXD). Sân thượng trước hướng Đông Bắc mát chiều.',
+            rooms: [
+              ...coreRooms(false, true),
+              { x: 4.92, y: 0.22, w: 2.48, h: 4.56, zone: 'work', name: 'Phòng thờ', sub: 'mái che · 2,58×4,56m', area: '11,3 m²', detail: 'Bàn thờ tựa trục 4,92m, quay chính hướng Đông Bắc (Sinh Khí nếu theo Cung Khôn).' },
+              { x: 7.40, y: 0.22, w: 1.32, h: 1.40, zone: 'outdoor', name: '', sub: '', area: '', hideList: true },
+              { x: 8.72, y: 0.22, w: 2.80, h: 1.40, zone: 'void', name: 'Mái giếng', sub: 'kính+chớp', area: '3,9 m²', hideList: true },
+              { x: 7.40, y: 1.62, w: 4.12, h: 1.78, zone: 'outdoor', name: 'Giặt phơi', sub: 'mái kính lam', area: '7,4 m²', detail: 'Tủ máy giặt + sấy bơm nhiệt chống ẩm, bồn rửa tay, giàn phơi dưới mái kính/lam nhôm di động.' },
+              { x: 7.40, y: 3.40, w: 4.12, h: 1.38, zone: 'outdoor', name: 'Sân nối', sub: '', area: '5,7 m²', hideList: true },
+              { x: 11.52, y: 0.22, w: 4.26, h: 4.56, zone: 'outdoor', name: 'Sân thượng / Vườn trà', sub: '4,26 × 4,56 m · ĐB', area: '19,4 m²', detail: 'Mát mẻ buổi chiều, bàn trà/BBQ cuối tuần, vườn rau sạch & giàn hoa.' }
+            ],
+            fireLines: [],
+            notes: ['Tổng mái cứng: buồng thang (~12,5 m²) + phòng thờ (~11,5 m²) ≈ 24 m² (≤ 30%).', 'Trên mái tum đặt bồn nước inox, dàn nóng ĐH (nếu đi trục VRV/Multi) và giàn Solar PV.']
+          };
+      }
+    }
+  
+    
+    const ZONE = {
+      rent:    { fill: 'color-mix(in srgb, var(--c-rent) 18%, var(--card))', stroke: 'var(--c-rent)', label: 'Cho thuê' },
+      garage:  { fill: 'color-mix(in srgb, var(--muted) 15%, var(--card))', stroke: 'var(--muted)', label: 'Gara' },
+      living:  { fill: 'color-mix(in srgb, var(--c-living) 18%, var(--card))', stroke: 'var(--c-living)', label: 'Khách / Bếp / SHC' },
+      bedroom: { fill: 'color-mix(in srgb, var(--c-bed) 18%, var(--card))', stroke: 'var(--c-bed)', label: 'Phòng ngủ' },
+      work:    { fill: 'color-mix(in srgb, var(--c-work) 20%, var(--card))', stroke: 'var(--c-work)', label: 'Làm việc / Thờ' },
+      bath:    { fill: 'color-mix(in srgb, var(--c-bath) 20%, var(--card))', stroke: 'var(--c-bath)', label: 'Tắm / WC' },
+      core:    { fill: 'color-mix(in srgb, var(--muted) 10%, var(--sidebar))', stroke: 'var(--border)', label: 'Lõi thang / HL' },
+      outdoor: { fill: 'color-mix(in srgb, var(--success) 14%, var(--card))', stroke: 'var(--success)', label: 'Ban công / Sân' },
+      void:    { fill: 'url(#voidHatch)', stroke: 'var(--muted)', label: 'Thông tầng / Giếng trời', dashed: true }
+    };
+
+    const LEVELS = [
+      { id: 'T1',   short: 'T1',   name: 'Tầng 1',    z: 0.0,  h: 3.3 },
+      { id: 'LUNG', short: 'Lửng', name: 'Tầng Lửng', z: 3.3,  h: 2.6 },
+      { id: 'T2',   short: 'T2',   name: 'Tầng 2',    z: 5.9,  h: 3.1 },
+      { id: 'T3',   short: 'T3',   name: 'Tầng 3',    z: 9.0,  h: 3.1 },
+      { id: 'T4',   short: 'T4',   name: 'Tầng 4',    z: 12.1, h: 3.1 },
+      { id: 'T5',   short: 'T5',   name: 'Tầng 5',    z: 15.2, h: 3.1 },
+      { id: 'T6',   short: 'T6',   name: 'Tầng 6',    z: 18.3, h: 3.2 },
+      { id: 'TUM',  short: 'Tum',  name: 'Tầng Tum',  z: 21.5, h: 2.5 }
+    ];
+
+    function renderFurniture(r, S, ox, oy) {
+      const px = ox + r.x * S, py = oy + r.y * S, pw = r.w * S, ph = r.h * S;
+      const st = 'stroke="var(--muted)" stroke-width="1" fill="none" opacity="0.65"';
+      if (r.kind === 'stair-u') {
+        let g = '';
+        const landW = 1.0 * S, steps = 8, stepW = (pw - landW) / steps;
+        for (let i = 0; i <= steps; i++) {
+          const sx = px + landW + i * stepW;
+          g += '<line x1="' + sx + '" y1="' + py + '" x2="' + sx + '" y2="' + (py + ph) + '" ' + st + ' />';
+        }
+        g += '<line x1="' + (px + landW) + '" y1="' + (py + ph / 2) + '" x2="' + (px + pw) + '" y2="' + (py + ph / 2) + '" stroke="var(--fg)" stroke-width="1.5" opacity="0.6" />';
+        return g;
+      }
+      if (r.kind === 'stair-wrap') {
+        const ew = 1.60 * S, eh = 1.60 * S, ex = px + 0.88 * S, ey = py + 0.88 * S;
+        let g = '<rect x="' + ex + '" y="' + ey + '" width="' + ew + '" height="' + eh + '" fill="var(--card)" stroke="var(--fg)" stroke-width="1.2" opacity="0.85" />';
+        g += '<line x1="' + ex + '" y1="' + ey + '" x2="' + (ex + ew) + '" y2="' + (ey + eh) + '" ' + st + ' />';
+        g += '<line x1="' + (ex + ew) + '" y1="' + ey + '" x2="' + ex + '" y2="' + (ey + eh) + '" ' + st + ' />';
+        g += '<line x1="' + (ex + ew * 0.25) + '" y1="' + (ey + eh) + '" x2="' + (ex + ew * 0.75) + '" y2="' + (ey + eh) + '" stroke="var(--primary)" stroke-width="3" />';
+        for (let i = 1; i <= 5; i++) {
+          const sy = ey + (eh / 6) * i;
+          g += '<line x1="' + px + '" y1="' + sy + '" x2="' + ex + '" y2="' + sy + '" ' + st + ' />';
+        }
+        for (let i = 1; i <= 4; i++) {
+          const sx = ex + (ew / 5) * i;
+          g += '<line x1="' + sx + '" y1="' + py + '" x2="' + sx + '" y2="' + ey + '" ' + st + ' />';
+          g += '<line x1="' + sx + '" y1="' + (ey + eh) + '" x2="' + sx + '" y2="' + (py + ph) + '" ' + st + ' />';
+        }
+        return g;
+      }
+      if (r.kind === 'elev') {
+        return '<line x1="' + (px + 4) + '" y1="' + (py + 4) + '" x2="' + (px + pw - 4) + '" y2="' + (py + ph - 4) + '" ' + st + ' />' +
+               '<line x1="' + (px + pw - 4) + '" y1="' + (py + 4) + '" x2="' + (px + 4) + '" y2="' + (py + ph - 4) + '" ' + st + ' />' +
+               '<line x1="' + (px + pw) + '" y1="' + (py + ph * 0.25) + '" x2="' + (px + pw) + '" y2="' + (py + ph * 0.75) + '" stroke="var(--primary)" stroke-width="3" />';
+      }
+      if (r.kind === 'bed' || r.kind === 'bed-king') {
+        const bw = (r.kind === 'bed-king' ? 2.1 : 1.9) * S;
+        const bh = (r.kind === 'bed-king' ? 2.0 : 1.6) * S;
+        const bx = r.bedSide === 'left' ? px + 8 : px + pw - bw - 8;
+        const by = py + 8;
+        if (bw < pw - 10 && bh < ph - 10) {
+          const pillX = r.bedSide === 'left' ? bx + 6 : bx + bw - 18;
+          return '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="3" ' + st + ' />' +
+                 '<rect x="' + pillX + '" y="' + (by + 6) + '" width="12" height="' + (bh * 0.36) + '" rx="2" ' + st + ' />' +
+                 '<rect x="' + pillX + '" y="' + (by + bh - bh * 0.36 - 6) + '" width="12" height="' + (bh * 0.36) + '" rx="2" ' + st + ' />';
+        }
+      }
+      if (r.kind === 'bath-mom' || r.kind === 'bath-master') {
+        const tw = 1.65 * S, th = 0.78 * S;
+        return '<rect x="' + (px + 6) + '" y="' + (py + 6) + '" width="' + Math.min(tw, pw - 12) + '" height="' + Math.min(th, ph - 12) + '" rx="10" ' + st + ' />';
+      }
+      if (r.kind === 'car') {
+        const cw = 4.6 * S, ch = 1.9 * S;
+        return '<rect x="' + (px + pw - cw - 14) + '" y="' + (py + 14) + '" width="' + cw + '" height="' + ch + '" rx="12" ' + st + ' />';
+      }
+      return '';
+    }
+
+    function buildSVG(plan, floorId) {
+      const S = 50, ox = 86, oy = 46, lotW = 16 * S, lotH = 5 * S;
+      const svgW = ox + lotW + 146, svgH = oy + lotH + 54;
+      let out = '<svg viewBox="0 0 ' + svgW + ' ' + svgH + '" width="' + svgW + '" height="' + svgH + '" style="display:block;max-width:none" role="img" aria-label="Mặt bằng ' + plan.title + '">' +
+        '<defs><pattern id="voidHatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
+        '<line x1="0" y1="0" x2="0" y2="10" stroke="var(--muted)" stroke-width="1" opacity="0.35" /></pattern></defs>';
+
+      const leftCx = 8 + (ox - 16) / 2, midY = oy + lotH / 2;
+      out += '<rect x="8" y="' + oy + '" width="' + (ox - 16) + '" height="' + lotH + '" rx="4" fill="color-mix(in srgb, var(--warning) 10%, var(--sidebar))" stroke="var(--warning)" stroke-dasharray="4 3" stroke-width="1" />';
+      out += '<text x="' + leftCx + '" y="' + (midY - 8) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--warning)" transform="rotate(-90 ' + leftCx + ' ' + midY + ')">NGÕ CỨU HỎA (TÂY NAM)</text>';
+      out += '<text x="' + leftCx + '" y="' + (midY + 10) + '" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(-90 ' + leftCx + ' ' + midY + ')">Nắng chiều</text>';
+
+      const roadX = ox + lotW + 58, rightCx = roadX + 40;
+      out += '<rect x="' + roadX + '" y="' + oy + '" width="80" height="' + lotH + '" rx="4" fill="color-mix(in srgb, var(--success) 10%, var(--sidebar))" stroke="var(--success)" stroke-width="1" />';
+      out += '<text x="' + rightCx + '" y="' + (midY - 8) + '" text-anchor="middle" font-size="12" font-weight="600" fill="var(--success)" transform="rotate(90 ' + rightCx + ' ' + midY + ')">ĐÔNG BẮC · ĐƯỜNG 12m</text>';
+      out += '<text x="' + rightCx + '" y="' + (midY + 10) + '" text-anchor="middle" font-size="12" fill="var(--muted)" transform="rotate(90 ' + rightCx + ' ' + midY + ')">VH 2m + 4m + 4m + VH 2m</text>';
+
+      out += '<text x="' + (ox + lotW / 2) + '" y="' + (oy - 24) + '" text-anchor="middle" font-size="12" fill="var(--muted)">Giáp lô 5×16m · Chiều sâu 16,0 m (lọt lòng 15,56 m)</text>';
+      out += '<line x1="' + ox + '" y1="' + (oy - 12) + '" x2="' + (ox + lotW) + '" y2="' + (oy - 12) + '" stroke="var(--muted)" stroke-width="1" />';
+      out += '<line x1="' + ox + '" y1="' + (oy - 17) + '" x2="' + ox + '" y2="' + (oy - 7) + '" stroke="var(--muted)" stroke-width="1" />';
+      out += '<line x1="' + (ox + lotW) + '" y1="' + (oy - 17) + '" x2="' + (ox + lotW) + '" y2="' + (oy - 7) + '" stroke="var(--muted)" stroke-width="1" />';
+      out += '<line x1="' + (ox + lotW) + '" y1="' + (oy - 12) + '" x2="' + (ox + lotW + S) + '" y2="' + (oy - 12) + '" stroke="var(--success)" stroke-width="1.2" />';
+      out += '<line x1="' + (ox + lotW + S) + '" y1="' + (oy - 17) + '" x2="' + (ox + lotW + S) + '" y2="' + (oy - 7) + '" stroke="var(--success)" stroke-width="1.2" />';
+      out += '<text x="' + (ox + lotW + S / 2) + '" y="' + (oy - 22) + '" text-anchor="middle" font-size="12" fill="var(--success)" font-weight="600">+1m</text>';
+
+      out += '<text x="' + (ox + lotW / 2) + '" y="' + (oy + lotH + 34) + '" text-anchor="middle" font-size="12" fill="var(--muted)">Giáp lô 5×16m (tường 220mm) · Bề rộng 5,0 m (lọt lòng 4,56 m)</text>';
+      for (let m = 0; m <= 16; m += 2) {
+        const tx = ox + m * S;
+        out += '<line x1="' + tx + '" y1="' + (oy + lotH) + '" x2="' + tx + '" y2="' + (oy + lotH + 5) + '" stroke="var(--muted)" stroke-width="1" />';
+        out += '<text x="' + tx + '" y="' + (oy + lotH + 17) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + m + 'm</text>';
+      }
+
+      out += '<rect x="' + ox + '" y="' + oy + '" width="' + lotW + '" height="' + lotH + '" fill="var(--sidebar)" stroke="var(--fg)" stroke-width="2.5" />';
+
+      for (const r of plan.rooms) {
+        const z = ZONE[r.zone] || ZONE.core;
+        const px = ox + r.x * S, py = oy + r.y * S, pw = r.w * S, ph = r.h * S;
+        out += '<rect x="' + px + '" y="' + py + '" width="' + pw + '" height="' + ph + '" fill="' + z.fill + '" stroke="' + z.stroke + '" stroke-width="1.2"' + (z.dashed ? ' stroke-dasharray="5 3"' : '') + ' />';
+        out += renderFurniture(r, S, ox, oy);
+      }
+
+      for (const fl of (plan.fireLines || [])) {
+        out += '<line x1="' + (ox + fl.x1 * S) + '" y1="' + (oy + fl.y1 * S) + '" x2="' + (ox + fl.x2 * S) + '" y2="' + (oy + fl.y2 * S) + '" stroke="var(--error)" stroke-width="3" stroke-dasharray="7 4" />';
+      }
+
+      if (floorId === 'T1') {
+        const ey = oy + PLAN_META.t1ExitY * S;
+        out += '<circle cx="' + ox + '" cy="' + ey + '" r="6" fill="var(--error)" />';
+      }
+
+      for (const r of plan.rooms) {
+        if (!r.name) continue;
+        const cx = ox + (r.x + r.w / 2) * S, cy = oy + (r.y + r.h / 2) * S;
+        if (r.vertical) {
+          out += '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="600" fill="var(--fg)" transform="rotate(-90 ' + cx + ' ' + cy + ')">' + r.name + (r.sub ? ' · ' + r.sub : '') + '</text>';
+        } else {
+          out += '<text x="' + cx + '" y="' + (r.sub || r.area ? cy - 7 : cy) + '" text-anchor="middle" dominant-baseline="middle" font-size="12" font-weight="600" fill="var(--fg)">' + r.name + '</text>';
+          const meta = [r.area, r.sub].filter(Boolean).join(' · ');
+          if (meta && r.w * S >= 72 && r.h * S >= 40) {
+            const shortMeta = r.w * S < 135 && r.area ? r.area : meta;
+            out += '<text x="' + cx + '" y="' + (cy + 9) + '" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--muted)">' + shortMeta + '</text>';
+          }
+        }
+      }
+      return out + '</svg>';
+    }
+
+    function buildSectionSVG(state) {
+      const W = 220, H = 376, maxH = 24.0, topPad = 14, botPad = 18;
+      const scaleY = (H - topPad - botPad) / maxH, bx = 56, bw = 148;
+      let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;max-width:240px;margin:0 auto;display:block" role="group" aria-label="Mặt cắt đứng chọn tầng">';
+      LEVELS.forEach(lv => {
+        const plan = getFloor(lv.id, state);
+        const z = ZONE[plan.tag] || ZONE.core;
+        const y = H - botPad - (lv.z + lv.h) * scaleY;
+        const h = lv.h * scaleY;
+        const active = state.floor === lv.id;
+        const isPartial = lv.id === 'LUNG' || lv.id === 'TUM';
+        const drawW = lv.id === 'LUNG' ? bw * 0.62 : (lv.id === 'TUM' ? bw * 0.48 : bw);
+        const drawX = (PLAN_META.id === 'pa2' && lv.id === 'TUM') ? bx + bw * 0.30 : bx;
+
+        out += '<g class="section-floor" data-floor="' + lv.id + '" tabindex="0" role="button" aria-label="Chọn ' + lv.name + '">';
+        out += '<rect x="' + bx + '" y="' + y + '" width="' + bw + '" height="' + h + '" fill="' + (isPartial ? 'transparent' : z.fill) + '" stroke="var(--border)" stroke-width="1" />';
+        if (isPartial) out += '<rect x="' + drawX + '" y="' + y + '" width="' + drawW + '" height="' + h + '" fill="' + z.fill + '" stroke="' + z.stroke + '" stroke-width="1.2" />';
+        if (active) out += '<rect x="' + (bx + 1) + '" y="' + (y + 1) + '" width="' + (bw - 2) + '" height="' + (h - 2) + '" fill="none" stroke="var(--primary)" stroke-width="3" />';
+        out += '<text x="' + (bx - 6) + '" y="' + (y + h - 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">+' + lv.z.toFixed(1) + '</text>';
+        out += '<text x="' + (bx + 8) + '" y="' + (y + h / 2) + '" dominant-baseline="middle" font-size="12" font-weight="' + (active ? '700' : '500') + '" fill="var(--fg)">' + lv.name + '</text>';
+        const badge = plan.tag === 'rent' ? 'Thuê' : (plan.tag === 'garage' ? 'Gara' : '');
+        if (badge) out += '<text x="' + (bx + bw - 6) + '" y="' + (y + h / 2) + '" text-anchor="end" dominant-baseline="middle" font-size="12" fill="' + z.stroke + '">' + badge + '</text>';
+        out += '</g>';
+      });
+      out += '<text x="' + (bx - 6) + '" y="' + (topPad + 2) + '" text-anchor="end" font-size="12" fill="var(--muted)">+24.0</text>';
+      out += '<line x1="' + (bx - 12) + '" y1="' + (H - botPad) + '" x2="' + (bx + bw + 8) + '" y2="' + (H - botPad) + '" stroke="var(--fg)" stroke-width="2" />';
+      return out + '</svg>';
+    }
+
+    const state = { floor: 'T3', rental: '3floor', t1Mode: 'shop' };
+    const root = document.getElementById('app');
+
+    function render() {
+      const plan = getFloor(state.floor, state);
+      const visibleRooms = plan.rooms.filter(r => !r.hideList && r.name);
+      const lvObj = LEVELS.find(l => l.id === state.floor);
+
+      const summaryRows = LEVELS.slice().reverse().map(lv => {
+        const p = getFloor(lv.id, state);
+        const cls = 'clickable-row' + (lv.id === state.floor ? ' active-row' : '');
+        return '<tr class="' + cls + '" data-floor="' + lv.id + '">' +
+          '<td><strong>' + lv.name + '</strong></td>' +
+          '<td class="meta-mono">+' + lv.z.toFixed(1) + 'm (' + lv.h.toFixed(1) + 'm)</td>' +
+          '<td>' + p.shortFunc + '</td>' +
+          '<td style="color:var(--muted)">' + p.shortNote + '</td>' +
+        '</tr>';
+      }).join('');
+
+      root.innerHTML =
+        '<div class="card controls">' +
+          '<div class="ctrl-group"><span class="ctrl-label">Chế độ cho thuê:</span>' +
+            '<div class="seg" role="group" aria-label="Chế độ cho thuê">' +
+              '<button type="button" class="seg-btn" data-action="rental" data-val="3floor" aria-pressed="' + (state.rental === '3floor') + '">T1 + Lửng + T2</button>' +
+              '<button type="button" class="seg-btn" data-action="rental" data-val="2floor" aria-pressed="' + (state.rental === '2floor') + '">Chỉ T1 + Lửng</button>' +
+            '</div></div>' +
+          '<div class="ctrl-group"><span class="ctrl-label">Tầng 1:</span>' +
+            '<div class="seg" role="group" aria-label="Chế độ tầng 1">' +
+              '<button type="button" class="seg-btn" data-action="t1Mode" data-val="shop" aria-pressed="' + (state.t1Mode === 'shop') + '">Shop + Lối riêng</button>' +
+              '<button type="button" class="seg-btn" data-action="t1Mode" data-val="garage" aria-pressed="' + (state.t1Mode === 'garage') + '">Gara ô tô / xe máy</button>' +
+            '</div></div>' +
+        '</div>' +
+        '<div class="pills" role="group" aria-label="Chọn tầng">' +
+          LEVELS.map(lv => '<button type="button" class="floor-pill" data-floor="' + lv.id + '" aria-pressed="' + (state.floor === lv.id) + '">' + lv.short + ' <span>(+' + lv.z.toFixed(1) + 'm)</span></button>').join('') +
+        '</div>' +
+        '<div class="main-grid">' +
+          '<div class="card card-pad">' +
+            '<div class="section-head"><strong>Mặt cắt đứng</strong><span style="color:var(--muted)">Bấm chọn tầng</span></div>' +
+            buildSectionSVG(state) +
+            '<div class="legend">' +
+              '<span class="leg-item"><span class="swatch" style="background:' + ZONE.rent.fill + ';border:1px solid ' + ZONE.rent.stroke + '"></span>Thuê</span>' +
+              '<span class="leg-item"><span class="swatch" style="background:' + ZONE.bedroom.fill + ';border:1px solid ' + ZONE.bedroom.stroke + '"></span>Ngủ</span>' +
+              '<span class="leg-item"><span class="swatch" style="background:' + ZONE.living.fill + ';border:1px solid ' + ZONE.living.stroke + '"></span>SHC/Bếp</span>' +
+              '<span class="leg-item"><span class="swatch" style="background:' + ZONE.bath.fill + ';border:1px solid ' + ZONE.bath.stroke + '"></span>Tắm</span>' +
+              '<span class="leg-item"><span class="swatch" style="background:' + ZONE.work.fill + ';border:1px solid ' + ZONE.work.stroke + '"></span>LV/Thờ</span>' +
+              '<span class="leg-item"><span class="swatch-line"></span>Ngăn cháy EI60</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="plan-col">' +
+            '<div class="card">' +
+              '<div class="plan-head"><h2>' + plan.title + '</h2><p>' + plan.summary + '</p></div>' +
+              '<div class="svg-wrap">' + buildSVG(plan, state.floor) + '</div>' +
+              (plan.notes && plan.notes.length ? '<div class="notes">' + plan.notes.map(n => '<div>• ' + n + '</div>').join('') + '</div>' : '') +
+            '</div>' +
+            '<div class="card">' +
+              '<div class="sched-head">Chi tiết không gian · ' + lvObj.name + ' (diện tích lọt lòng ước tính)</div>' +
+              '<div class="sched-grid">' +
+                visibleRooms.map(r => {
+                  const z = ZONE[r.zone] || ZONE.core;
+                  return '<div class="room-item"><div class="room-top"><span class="room-name">' +
+                    '<span class="swatch" style="background:' + (r.zone === 'void' ? 'var(--sidebar)' : z.fill) + ';border:1px solid ' + z.stroke + '"></span>' +
+                    r.name + '</span><span class="room-area">' + (r.area || r.sub) + '</span></div>' +
+                    '<p class="room-desc">' + (r.detail || '') + '</p></div>';
+                }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div class="sched-head">Tổng quan 8 tầng (bấm dòng bất kỳ để mở mặt bằng)</div>' +
+          '<div class="table-wrap"><table><thead><tr><th>Tầng</th><th>Cao độ (Cao tầng)</th><th>Công năng chính</th><th>Ghi chú nhanh</th></tr></thead><tbody>' + summaryRows + '</tbody></table></div>' +
+        '</div>';
+    }
+
+    function activate(target) {
+      if (!target || typeof target.closest !== 'function') return;
+      const fl = target.closest('[data-floor]');
+      if (fl && root.contains(fl)) {
+        state.floor = fl.getAttribute('data-floor');
+        render();
+        const pill = root.querySelector('.floor-pill[data-floor="' + state.floor + '"]');
+        if (pill) pill.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        return;
+      }
+      const act = target.closest('[data-action]');
+      if (act && root.contains(act)) {
+        const k = act.getAttribute('data-action'), v = act.getAttribute('data-val');
+        state[k] = v;
+        if (k === 't1Mode' && state.floor !== 'T1') state.floor = 'T1';
+        if (k === 'rental' && !['T2', 'T3', 'T6'].includes(state.floor)) state.floor = 'T3';
+        render();
+      }
+    }
+    root.addEventListener('click', e => activate(e.target));
+    root.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const g = e.target.closest('g[data-floor]');
+        if (g && root.contains(g)) { e.preventDefault(); activate(g); }
+      }
+    });
+    render();
+  
+  </script>
+</body>
+</html>
