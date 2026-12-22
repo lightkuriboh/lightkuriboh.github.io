@@ -1,0 +1,395 @@
+/* ============================================================================
+   INTERACTIVE PLAYGROUND ("DRIFT TABLE") & CINEMA REEL PRESENTATION
+   ============================================================================ */
+
+.playground-stage {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 36px clamp(16px, 4vw, 40px) 60px;
+}
+
+.playground-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 22px;
+}
+
+.playground-header__title {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.8vw, 3rem);
+  font-weight: 500;
+}
+
+.playground-header__subtitle {
+  margin: 0;
+  max-width: 600px;
+  color: var(--ink-secondary);
+  font-size: 0.94rem;
+}
+
+.playground-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.playground-desk {
+  position: relative;
+  min-height: clamp(580px, 74vh, 820px);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background:
+    radial-gradient(circle at 22% 18%, var(--mood-glow), transparent 55%),
+    radial-gradient(circle at 80% 78%, var(--mood-glow-secondary), transparent 58%),
+    var(--bg-elevated);
+  overflow: hidden;
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.22), var(--shadow-card);
+  /* Subtle constellation dot grid */
+  background-image:
+    radial-gradient(circle at 22% 18%, var(--mood-glow), transparent 55%),
+    radial-gradient(circle at 80% 78%, var(--mood-glow-secondary), transparent 58%),
+    radial-gradient(var(--border-subtle) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px;
+}
+
+.playground-threads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.35s ease;
+}
+
+.playground-threads.is-hidden {
+  opacity: 0;
+}
+
+.playground-cards {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  z-index: 2;
+}
+
+.drift-card {
+  position: absolute;
+  width: clamp(178px, 19vw, 234px);
+  padding: 10px 10px 14px;
+  border-radius: 7px;
+  background: var(--bg-polaroid);
+  color: var(--ink-polaroid);
+  box-shadow: var(--shadow-polaroid);
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  user-select: none;
+  cursor: grab;
+  touch-action: none;
+  transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) rotate(var(--dr, 0deg)) scale(var(--ds, 1));
+  transition: transform 0.55s var(--ease-spring), box-shadow 0.25s ease;
+}
+
+.drift-card.is-dragging {
+  cursor: grabbing;
+  transition: box-shadow 0.18s ease;
+  box-shadow: 0 32px 68px rgba(0, 0, 0, 0.58), 0 4px 12px rgba(0, 0, 0, 0.3);
+  --ds: 1.05;
+}
+
+.drift-card:hover {
+  box-shadow: 0 26px 56px rgba(0, 0, 0, 0.52);
+}
+
+.drift-card__pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--card-accent, var(--mood-accent));
+  border: 2px solid var(--bg-polaroid);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.38);
+}
+
+.drift-card__thumb {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #1d1917;
+  pointer-events: none;
+}
+
+.drift-card__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.drift-card__body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.drift-card__date {
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-polaroid-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.drift-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-polaroid);
+}
+
+.drift-card__open {
+  margin-top: 8px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(34, 29, 26, 0.22);
+  background: transparent;
+  color: var(--ink-polaroid);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+
+.drift-card__open:hover {
+  background: var(--ink-polaroid);
+  color: var(--bg-polaroid);
+}
+
+.playground-legend {
+  position: absolute;
+  left: 16px;
+  bottom: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-glass);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-secondary);
+}
+
+.playground-legend__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.playground-legend__dot--new {
+  background: var(--mood-accent);
+  box-shadow: 0 0 8px var(--mood-accent);
+}
+
+.playground-legend__dot--old {
+  background: var(--ink-muted);
+}
+
+.playground-legend__line {
+  width: 24px;
+  height: 1px;
+  border-top: 1.5px dashed var(--mood-accent);
+}
+
+.playground-hint {
+  margin: 12px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* ============================================================================
+   CINEMA REEL FULLSCREEN AUTOPLAY STAGE
+   ============================================================================ */
+
+.cinema-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: #07060a;
+  color: #f6f0e8;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.cinema-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.cinema-slide-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 1.15s ease;
+}
+
+.cinema-slide-img.is-active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ken-burns-drift {
+    from {
+      transform: scale(1.02) translate3d(-1%, 0%, 0);
+    }
+    to {
+      transform: scale(1.11) translate3d(1.2%, -1.2%, 0);
+    }
+  }
+
+  .cinema-slide-img.is-active.is-playing {
+    animation: ken-burns-drift 10s linear forwards;
+  }
+}
+
+.cinema-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgba(7, 6, 10, 0.68) 0%, transparent 28%, transparent 48%, rgba(7, 6, 10, 0.92) 100%),
+    radial-gradient(circle at center, transparent 42%, rgba(7, 6, 10, 0.56) 100%);
+  pointer-events: none;
+}
+
+.cinema-hud {
+  position: relative;
+  z-index: 2;
+  padding: clamp(18px, 3vw, 32px);
+}
+
+.cinema-hud--top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cinema-hud__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.cinema-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mood-accent);
+}
+
+.cinema-counter {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: rgba(246, 240, 232, 0.74);
+}
+
+.cinema-hud__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cinema-hud--bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cinema-caption-card {
+  max-width: 720px;
+}
+
+.cinema-caption-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 6px;
+}
+
+.cinema-slide-location {
+  font-size: 0.85rem;
+  color: rgba(246, 240, 232, 0.76);
+}
+
+.cinema-slide-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
+  font-weight: 500;
+  line-height: 1.06;
+  color: #fff9f0;
+}
+
+.cinema-slide-quote {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  color: rgba(246, 240, 232, 0.9);
+}
+
+.cinema-slide-photo-caption {
+  margin: 0;
+  font-size: 0.88rem;
+  color: rgba(246, 240, 232, 0.72);
+}
+
+.cinema-transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cinema-progress-track {
+  width: 100%;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.cinema-progress-fill {
+  width: 100%;
+  height: 100%;
+  background: var(--mood-accent);
+  transform-origin: left center;
+  transform: scaleX(0);
+}

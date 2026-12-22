@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Nhi &amp; Hieu — An Archive of Light &amp; Moments</title>
+  <meta name="description" content="A cinematic interactive memory reel and playground.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Nhi &amp; Hieu — An Archive of Light &amp; Moments">
+  <meta property="og:description" content="A cinematic interactive memory reel and playground.">
+
+  <!-- Editorial & Archival Typography (graceful offline system fallbacks included in CSS) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Inline SVG favicon so it works everywhere with zero extra assets -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c0b10'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23e5c176' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%23e5c176'/%3E%3C/svg%3E">
+
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/cinema.css">
+  <link rel="stylesheet" href="./css/playground.css">
+  <link rel="stylesheet" href="./css/dialogs.css">
+</head>
+<body>
+  <!-- Skip Link for Keyboard & Screen Reader Users -->
+  <a href="#main-content" class="skip-link visually-hidden" data-i18n="controls.skipToContent">Skip to memories</a>
+
+  <!-- Top Scroll Progress Indicator (CSS Scroll-Driven Animation + JS fallback) -->
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
+
+  <!-- Atmospheric Color Wash & Subtle 35mm Film Grain -->
+  <div class="atmosphere-layer" aria-hidden="true">
+    <div class="atmosphere-glow atmosphere-glow--primary"></div>
+    <div class="atmosphere-glow atmosphere-glow--secondary"></div>
+    <div id="film-grain" class="film-grain"></div>
+  </div>
+
+  <!-- Top Ambient Header Bar -->
+  <header class="site-header" id="site-header">
+    <div class="site-header__inner">
+      <a href="#top" class="brand-mark" id="brand-home-link">
+        <span class="brand-mark__monogram" id="brand-monogram">N &amp; H</span>
+        <span class="brand-mark__meta">
+          <span class="brand-mark__name" id="brand-name">Nhi &amp; Hieu</span>
+          <span class="brand-mark__tagline" id="brand-tagline">Memory Observatory</span>
+        </span>
+      </a>
+
+      <nav class="header-actions" id="header-nav" aria-label="Memory observatory navigation">
+        <div class="mode-switch" role="group" id="mode-switch-group" aria-label="Display mode">
+          <button type="button" class="mode-switch__btn is-active" id="btn-mode-timeline" data-view="timeline" aria-pressed="true">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="3" x2="12" y2="21"/><circle cx="12" cy="7" r="2.2"/><circle cx="12" cy="17" r="2.2"/><line x1="16" y1="7" x2="21" y2="7"/><line x1="3" y1="17" x2="8" y2="17"/></svg>
+            <span data-i18n="controls.timelineTab">Timeline</span>
+          </button>
+          <button type="button" class="mode-switch__btn" id="btn-mode-playground" data-view="playground" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="9" rx="1.5" transform="rotate(-7 7 8.5)"/><rect x="13" y="10" width="8" height="9" rx="1.5" transform="rotate(6 17 14.5)"/></svg>
+            <span data-i18n="controls.playgroundTab">Playground</span>
+          </button>
+        </div>
+
+        <button type="button" class="pill-btn pill-btn--accent" id="btn-open-cinema">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+          <span data-i18n="controls.cinemaButton">Play Reel</span>
+        </button>
+
+        <div class="icon-actions">
+          <button type="button" class="icon-btn" id="btn-toggle-sound" aria-label="Play ambient sound">
+            <svg class="icon-sound-off" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+            <svg class="icon-sound-on" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="btn-toggle-motion" aria-label="Pause motion">
+            <svg class="icon-motion-pause" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+            <svg class="icon-motion-play" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="btn-toggle-theme" aria-label="Switch to sunlit paper theme">
+            <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button type="button" class="icon-btn" id="btn-open-studio" aria-label="Open Memory Studio">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Landmark -->
+  <main id="top">
+    <!-- Hero Observatory Section -->
+    <section class="hero" id="hero-section" aria-labelledby="hero-heading">
+      <!-- Ambient Interactive Starlight/Bokeh Canvas (auto-pauses offscreen) -->
+      <div class="hero-canvas-wrap" id="ambient-canvas-wrap" aria-hidden="true">
+        <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
+      </div>
+
+      <!-- Drifting Interactive Memory Echo Thumbnails -->
+      <div class="hero-echoes" id="hero-echoes" aria-label="Featured memory shortcuts"></div>
+
+      <div class="hero__content">
+        <p class="hero__eyebrow" id="hero-eyebrow"></p>
+        <h1 class="hero__title" id="hero-heading" tabindex="-1">
+          <span class="hero__title-line" id="hero-title-1"></span>
+          <span class="hero__title-line hero__title-line--italic" id="hero-title-2"></span>
+        </h1>
+        <p class="hero__subtitle" id="hero-subtitle"></p>
+
+        <div class="hero__actions">
+          <button type="button" class="cta-btn cta-btn--primary" id="hero-cta-begin">
+            <span data-i18n="hero.primaryCta">Begin the Journey</span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>
+          </button>
+          <button type="button" class="cta-btn cta-btn--glass" id="hero-cta-cinema">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            <span data-i18n="hero.secondaryCta">Play Cinema Reel</span>
+          </button>
+          <button type="button" class="cta-btn cta-btn--ghost" id="hero-cta-playground">
+            <span data-i18n="hero.playgroundCta">Open Drift Table</span>
+          </button>
+        </div>
+
+        <dl class="hero-stats" id="hero-stats"></dl>
+      </div>
+
+      <div class="hero__scroll-cue" aria-hidden="true">
+        <span class="hero__scroll-label" id="hero-scroll-hint"></span>
+        <span class="hero__scroll-line"></span>
+      </div>
+    </section>
+
+    <!-- Sticky Filter & Search Lens Bar -->
+    <section class="lens-bar" id="main-content" tabindex="-1" aria-label="Filter and search memories">
+      <div class="lens-bar__inner">
+        <div class="lens-search">
+          <label for="memory-search-input" class="visually-hidden" data-i18n="controls.searchLabel">Search memories</label>
+          <svg class="lens-search__icon" aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="memory-search-input" class="lens-search__input" autocomplete="off" spellcheck="false">
+          <button type="button" id="memory-search-clear" class="lens-search__clear" hidden aria-label="Clear search">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="lens-filters">
+          <div class="filter-strip" id="year-filter-strip" role="group" aria-label="Filter by year"></div>
+          <div class="filter-divider" aria-hidden="true"></div>
+          <div class="filter-strip" id="tag-filter-strip" role="group" aria-label="Filter by tag"></div>
+          <button type="button" class="filter-chip filter-chip--fav" id="btn-filter-favorites" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span data-i18n="controls.favoritesOnlyLabel">Favorites</span>
+            <span class="filter-chip__badge" id="favorites-count-badge">0</span>
+          </button>
+        </div>
+
+        <p class="lens-bar__status" id="results-status-text"></p>
+      </div>
+    </section>
+
+    <!-- Primary Content Stage (Switches smoothly via View Transitions) -->
+    <div class="stage-shell" id="stage-shell">
+      <!-- VIEW 1: Chronological Cinema Timeline (Newest -> Earliest) -->
+      <section class="timeline-stage" id="timeline-stage" aria-labelledby="timeline-stage-heading">
+        <h2 id="timeline-stage-heading" class="visually-hidden" tabindex="-1">Chronological Film Reel</h2>
+
+        <!-- Interactive Vertical Time Scrubber Rail -->
+        <aside class="timeline-rail" id="timeline-rail" aria-label="Jump through memories by date">
+          <span class="timeline-rail__cap" id="rail-cap-newest"></span>
+          <div class="timeline-rail__track">
+            <div class="timeline-rail__needle" id="rail-needle" aria-hidden="true"></div>
+            <ul class="timeline-rail__nodes" id="timeline-rail-nodes" role="list"></ul>
+          </div>
+          <span class="timeline-rail__cap" id="rail-cap-earliest"></span>
+        </aside>
+
+        <!-- Auto-Grouped Year Chapters & Memory Articles -->
+        <div class="timeline-stream" id="timeline-stream"></div>
+
+        <!-- Poetic Beginning Footer inside Timeline -->
+        <div class="timeline-origin" id="timeline-origin">
+          <div class="timeline-origin__orb" aria-hidden="true"></div>
+          <h3 class="timeline-origin__title" id="origin-title"></h3>
+          <p class="timeline-origin__subtitle" id="origin-subtitle"></p>
+          <button type="button" class="pill-btn" id="btn-back-to-top">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            <span data-i18n="timeline.backToTopAction">Return to Present</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Interactive Draggable Constellation Playground ("Drift Table") -->
+      <section class="playground-stage" id="playground-stage" aria-labelledby="playground-heading" hidden>
+        <div class="playground-header">
+          <div>
+            <h2 class="playground-header__title" id="playground-heading" tabindex="-1"></h2>
+            <p class="playground-header__subtitle" id="playground-subtitle"></p>
+          </div>
+          <div class="playground-toolbar">
+            <button type="button" class="pill-btn" id="btn-pg-tidy"></button>
+            <button type="button" class="pill-btn" id="btn-pg-scatter"></button>
+            <button type="button" class="pill-btn" id="btn-pg-thread" aria-pressed="true"></button>
+            <button type="button" class="pill-btn" id="btn-pg-reset"></button>
+          </div>
+        </div>
+
+        <div class="playground-desk" id="playground-desk">
+          <svg class="playground-threads" id="playground-threads" aria-hidden="true"></svg>
+          <div class="playground-cards" id="playground-cards"></div>
+          <div class="playground-legend" aria-hidden="true">
+            <span class="playground-legend__dot playground-legend__dot--new"></span>
+            <span id="pg-legend-newest"></span>
+            <span class="playground-legend__line"></span>
+            <span class="playground-legend__dot playground-legend__dot--old"></span>
+            <span id="pg-legend-earliest"></span>
+          </div>
+        </div>
+        <p class="playground-hint" id="playground-keyboard-hint"></p>
+      </section>
+
+      <!-- Shared Empty Filter State -->
+      <section class="empty-state" id="empty-state" hidden aria-live="polite">
+        <div class="empty-state__icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="24" cy="24" r="18" stroke-dasharray="3 4"/><circle cx="24" cy="24" r="6"/></svg>
+        </div>
+        <h2 class="empty-state__title" id="empty-title"></h2>
+        <p class="empty-state__desc" id="empty-desc"></p>
+        <button type="button" class="cta-btn cta-btn--glass" id="btn-empty-reset"></button>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer Landmark -->
+  <footer class="site-footer" id="site-footer">
+    <div class="site-footer__inner">
+      <p class="site-footer__dedication" id="footer-dedication"></p>
+      <div class="site-footer__meta">
+        <span id="footer-shortcuts"></span>
+        <span class="site-footer__dot" aria-hidden="true">·</span>
+        <span id="footer-copyright"></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       NATIVE <dialog> 1: CINEMATIC LIGHTBOX & STORY READER
+       ====================================================================== -->
+  <dialog id="lightbox-dialog" class="lightbox-dialog" closedby="any" aria-labelledby="lightbox-title">
+    <div class="lightbox__shell">
+      <div class="lightbox__stage" id="lightbox-stage">
+        <div class="lightbox__topbar">
+          <span class="lightbox__counter" id="lightbox-counter"></span>
+          <div class="lightbox__top-controls">
+            <button type="button" class="icon-btn icon-btn--dark" id="lb-btn-zoom" aria-label="Zoom in">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </button>
+            <button type="button" class="icon-btn icon-btn--dark" id="lb-btn-toggle-story" aria-pressed="true" aria-label="Hide story panel">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+            </button>
+            <button type="button" class="icon-btn icon-btn--dark" id="lb-btn-close" autofocus aria-label="Close viewer">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="lightbox__media-wrap" id="lightbox-media-wrap">
+          <button type="button" class="lightbox__nav lightbox__nav--prev" id="lb-btn-prev" aria-label="Previous photo">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+
+          <figure class="lightbox__figure">
+            <img id="lightbox-img" class="lightbox__img" src="" alt="">
+            <figcaption id="lightbox-caption" class="lightbox__caption"></figcaption>
+          </figure>
+
+          <button type="button" class="lightbox__nav lightbox__nav--next" id="lb-btn-next" aria-label="Next photo">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="lightbox__filmstrip" id="lightbox-filmstrip" role="group" aria-label="Photos in this memory"></div>
+      </div>
+
+      <aside class="lightbox__panel" id="lightbox-panel">
+        <div class="lightbox__panel-scroll">
+          <div class="lightbox__meta-row">
+            <time class="archival-date" id="lightbox-date"></time>
+            <span class="mood-pill" id="lightbox-mood"></span>
+          </div>
+          <h1 class="lightbox__title" id="lightbox-title"></h1>
+          <p class="lightbox__location" id="lightbox-location"></p>
+          <blockquote class="lightbox__quote" id="lightbox-quote" hidden></blockquote>
+          <div class="lightbox__story" id="lightbox-story"></div>
+          <ul class="tag-list" id="lightbox-tags" role="list"></ul>
+        </div>
+
+        <div class="lightbox__panel-footer">
+          <div class="lightbox__memory-jump">
+            <button type="button" class="pill-btn pill-btn--sm" id="lb-btn-prev-memory"></button>
+            <button type="button" class="pill-btn pill-btn--sm" id="lb-btn-next-memory"></button>
+          </div>
+          <p class="lightbox__keys" id="lightbox-keys"></p>
+        </div>
+      </aside>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================
+       NATIVE <dialog> 2: CINEMA REEL AUTOPLAY PRESENTATION
+       ====================================================================== -->
+  <dialog id="cinema-dialog" class="cinema-dialog" closedby="any" aria-labelledby="cinema-slide-title">
+    <div class="cinema-stage">
+      <div class="cinema-backdrop" id="cinema-backdrop">
+        <img id="cinema-img-a" class="cinema-slide-img is-active" src="" alt="">
+        <img id="cinema-img-b" class="cinema-slide-img" src="" alt="">
+        <div class="cinema-vignette" aria-hidden="true"></div>
+      </div>
+
+      <div class="cinema-hud cinema-hud--top">
+        <div class="cinema-hud__brand">
+          <span class="cinema-eyebrow" id="cinema-eyebrow"></span>
+          <span class="cinema-counter" id="cinema-counter"></span>
+        </div>
+        <div class="cinema-hud__controls">
+          <button type="button" class="pill-btn pill-btn--sm" id="cinema-btn-order"></button>
+          <button type="button" class="pill-btn pill-btn--sm" id="cinema-btn-speed"></button>
+          <button type="button" class="pill-btn pill-btn--sm" id="cinema-btn-close" autofocus></button>
+        </div>
+      </div>
+
+      <div class="cinema-hud cinema-hud--bottom">
+        <div class="cinema-caption-card">
+          <div class="cinema-caption-meta">
+            <time class="archival-date" id="cinema-slide-date"></time>
+            <span class="cinema-slide-location" id="cinema-slide-location"></span>
+          </div>
+          <h1 class="cinema-slide-title" id="cinema-slide-title"></h1>
+          <p class="cinema-slide-quote" id="cinema-slide-quote"></p>
+          <p class="cinema-slide-photo-caption" id="cinema-slide-photo-caption"></p>
+        </div>
+
+        <div class="cinema-transport">
+          <button type="button" class="icon-btn icon-btn--dark" id="cinema-btn-prev" aria-label="Previous slide">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button type="button" class="pill-btn pill-btn--accent" id="cinema-btn-playpause"></button>
+          <button type="button" class="icon-btn icon-btn--dark" id="cinema-btn-next" aria-label="Next slide">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+
+        <div class="cinema-progress-track" aria-hidden="true">
+          <div class="cinema-progress-fill" id="cinema-progress-fill"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ======================================================================
+       NATIVE <dialog> 3: MEMORY CURATOR STUDIO (Preview & Export Configs)
+       ====================================================================== -->
+  <dialog id="studio-dialog" class="studio-dialog" closedby="any" aria-labelledby="studio-title">
+    <div class="studio-shell">
+      <div class="studio-header">
+        <div>
+          <h1 class="studio-title" id="studio-title"></h1>
+          <p class="studio-subtitle" id="studio-subtitle"></p>
+        </div>
+        <button type="button" class="icon-btn" id="studio-btn-close" autofocus aria-label="Close Studio">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="studio-tabs" role="tablist" aria-label="Studio sections">
+        <button type="button" role="tab" class="studio-tab is-active" id="studio-tab-add" aria-selected="true" aria-controls="studio-panel-add"></button>
+        <button type="button" role="tab" class="studio-tab" id="studio-tab-site" aria-selected="false" aria-controls="studio-panel-site"></button>
+        <button type="button" role="tab" class="studio-tab" id="studio-tab-export" aria-selected="false" aria-controls="studio-panel-export"></button>
+      </div>
+
+      <div class="studio-body">
+        <!-- Tab 1: Add Memory -->
+        <section id="studio-panel-add" role="tabpanel" aria-labelledby="studio-tab-add" class="studio-panel">
+          <form id="studio-add-form" class="studio-form">
+            <div class="studio-grid-2">
+              <div class="field">
+                <label for="st-date" id="lbl-st-date"></label>
+                <input type="text" id="st-date" required pattern="\d{4}(-\d{2}(-\d{2})?)?" placeholder="2026-12-22">
+              </div>
+              <div class="field">
+                <label for="st-title" id="lbl-st-title"></label>
+                <input type="text" id="st-title" required>
+              </div>
+            </div>
+
+            <div class="studio-grid-3">
+              <div class="field">
+                <label for="st-location" id="lbl-st-location"></label>
+                <input type="text" id="st-location">
+              </div>
+              <div class="field">
+                <label for="st-mood" id="lbl-st-mood"></label>
+                <select id="st-mood"></select>
+              </div>
+              <div class="field">
+                <label for="st-layout" id="lbl-st-layout"></label>
+                <select id="st-layout"></select>
+              </div>
+            </div>
+
+            <div class="studio-grid-2">
+              <div class="field">
+                <label for="st-tags" id="lbl-st-tags"></label>
+                <input type="text" id="st-tags">
+              </div>
+              <div class="field field--checkbox">
+                <input type="checkbox" id="st-milestone">
+                <label for="st-milestone" id="lbl-st-milestone"></label>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="st-quote" id="lbl-st-quote"></label>
+              <input type="text" id="st-quote">
+            </div>
+
+            <div class="field">
+              <label for="st-story" id="lbl-st-story"></label>
+              <textarea id="st-story" rows="4" required></textarea>
+            </div>
+
+            <div class="field">
+              <label for="st-photo-files" id="lbl-st-photos"></label>
+              <div class="dropzone" id="st-dropzone">
+                <input type="file" id="st-photo-files" accept="image/*" multiple class="dropzone__input">
+                <span class="dropzone__label" id="st-drop-hint"></span>
+              </div>
+              <div class="dropzone__previews" id="st-photo-previews"></div>
+            </div>
+
+            <div class="studio-grid-2">
+              <div class="field">
+                <label for="st-photo-prefix" id="lbl-st-photo-prefix"></label>
+                <input type="text" id="st-photo-prefix">
+              </div>
+              <div class="field">
+                <label for="st-photo-paths" id="lbl-st-photo-paths"></label>
+                <textarea id="st-photo-paths" rows="2" placeholder="./memories/2026-12-22/01.jpg"></textarea>
+              </div>
+            </div>
+
+            <div class="studio-form__actions">
+              <button type="submit" class="cta-btn cta-btn--primary" id="st-btn-submit"></button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Tab 2: Quick Site Texts -->
+        <section id="studio-panel-site" role="tabpanel" aria-labelledby="studio-tab-site" class="studio-panel" hidden>
+          <form id="studio-site-form" class="studio-form">
+            <div class="field">
+              <label for="st-site-name" id="lbl-st-site-name"></label>
+              <input type="text" id="st-site-name">
+            </div>
+            <div class="studio-grid-2">
+              <div class="field">
+                <label for="st-hero-1" id="lbl-st-hero-1"></label>
+                <input type="text" id="st-hero-1">
+              </div>
+              <div class="field">
+                <label for="st-hero-2" id="lbl-st-hero-2"></label>
+                <input type="text" id="st-hero-2">
+              </div>
+            </div>
+            <div class="field">
+              <label for="st-hero-sub" id="lbl-st-hero-sub"></label>
+              <textarea id="st-hero-sub" rows="3"></textarea>
+            </div>
+            <div class="field">
+              <label for="st-footer-note" id="lbl-st-footer-note"></label>
+              <textarea id="st-footer-note" rows="2"></textarea>
+            </div>
+            <div class="studio-form__actions">
+              <button type="submit" class="cta-btn cta-btn--primary" id="st-btn-apply-site"></button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Tab 3: Export Ready-to-Save Files -->
+        <section id="studio-panel-export" role="tabpanel" aria-labelledby="studio-tab-export" class="studio-panel" hidden>
+          <p class="studio-help" id="st-export-help"></p>
+          <div class="studio-export-actions">
+            <button type="button" class="cta-btn cta-btn--primary" id="st-btn-dl-memories"></button>
+            <button type="button" class="cta-btn cta-btn--glass" id="st-btn-copy-memories"></button>
+            <button type="button" class="cta-btn cta-btn--glass" id="st-btn-dl-site"></button>
+            <button type="button" class="cta-btn cta-btn--glass" id="st-btn-copy-site"></button>
+            <button type="button" class="pill-btn" id="st-btn-reset-session"></button>
+          </div>
+          <pre class="studio-code-preview"><code id="st-export-preview"></code></pre>
+        </section>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Toast Notification & Centralized Accessible Live Region -->
+  <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Configuration Files (Edit these to customize everything!) -->
+  <script defer src="./config/site.config.js"></script>
+  <script defer src="./config/memories.config.js"></script>
+
+  <!-- Application Modules (works natively on GitHub Pages AND local file://) -->
+  <script defer src="./js/date-utils.js"></script>
+  <script defer src="./js/config-loader.js"></script>
+  <script defer src="./js/ambient-canvas.js"></script>
+  <script defer src="./js/audio-engine.js"></script>
+  <script defer src="./js/lightbox.js"></script>
+  <script defer src="./js/cinema-reel.js"></script>
+  <script defer src="./js/timeline-view.js"></script>
+  <script defer src="./js/playground-view.js"></script>
+  <script defer src="./js/studio.js"></script>
+  <script defer src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "title": "Example Memory Title",
+  "date": "2026-12-22",
+  "location": "City or Place Name",
+  "mood": "golden",
+  "layout": "auto",
+  "milestone": false,
+  "tags": ["travel", "autumn"],
+  "quote": "Optional short quote or remembered line.",
+  "story": [
+    "First paragraph of your memory story.",
+    "Optional second paragraph with the small details you want to remember."
+  ],
+  "captions": {
+    "photo-1.jpg": "Optional caption mapped by filename"
+  }
+}
