@@ -40,9 +40,15 @@
         .toLowerCase();
     }
 
+    const toneKeys = Object.keys(siteConfig.theme.tones || {});
+    const defaultToneKey = siteConfig.theme.tones?.[siteConfig.theme.defaultTone]
+      ? siteConfig.theme.defaultTone
+      : toneKeys[0] || "velvet-rose";
+
     const state = {
       view: siteConfig.theme.defaultView === "playground" ? "playground" : "timeline",
       theme: siteConfig.theme.defaultMode === "light" ? "light" : "dark",
+      tone: defaultToneKey,
       motionPaused: false,
       activeMood: allMemories[0]?.mood || Object.keys(siteConfig.theme.moods)[0] || "golden",
       yearFilter: "all",
@@ -52,10 +58,14 @@
       favorites: new Set(),
     };
 
-    // Restore persisted theme & favorites
+    // Restore persisted theme, tone & favorites
     try {
       const savedTheme = localStorage.getItem("memory_observatory_theme_v1");
       if (savedTheme === "dark" || savedTheme === "light") state.theme = savedTheme;
+      const savedTone = localStorage.getItem("memory_observatory_tone_v1");
+      if (siteConfig.theme.allowToneToggle && savedTone && siteConfig.theme.tones?.[savedTone]) {
+        state.tone = savedTone;
+      }
       if (siteConfig.data.enableFavoritesStorage) {
         const savedFavs = JSON.parse(
           localStorage.getItem(siteConfig.data.favoritesStorageKey) || "[]"
@@ -82,6 +92,9 @@
     const btnModePlayground = document.getElementById("btn-mode-playground");
     const btnOpenCinema = document.getElementById("btn-open-cinema");
     const btnToggleLang = document.getElementById("btn-toggle-lang");
+    const btnToggleTone = document.getElementById("btn-toggle-tone");
+    const tonePopoverEl = document.getElementById("tone-popover");
+    const toneListEl = document.getElementById("tone-popover-list");
     const btnToggleSound = document.getElementById("btn-toggle-sound");
     const btnToggleMotion = document.getElementById("btn-toggle-motion");
     const btnToggleTheme = document.getElementById("btn-toggle-theme");
@@ -110,19 +123,81 @@
       return path.split(".").reduce((acc, part) => (acc ? acc[part] : undefined), obj);
     }
 
-    // Apply atmospheric mood glow & accent smoothly
+    // Apply chosen primary Tone (canvas, glass, ink, primary accent & glows)
+    function applyTone(toneKey, persist = false) {
+      const tones = siteConfig.theme.tones || {};
+      const resolvedKey = tones[toneKey]
+        ? toneKey
+        : tones[siteConfig.theme.defaultTone]
+          ? siteConfig.theme.defaultTone
+          : Object.keys(tones)[0];
+      const tone = tones[resolvedKey];
+      if (!tone) return;
+
+      state.tone = resolvedKey;
+      const palette = tone[state.theme] || tone.dark;
+      const root = document.documentElement;
+      root.dataset.tone = resolvedKey;
+
+      if (palette) {
+        const tokenMap = {
+          "--bg-canvas": palette.bgCanvas,
+          "--bg-elevated": palette.bgElevated,
+          "--bg-surface": palette.bgSurface,
+          "--bg-surface-strong": palette.bgSurfaceStrong,
+          "--bg-glass": palette.bgGlass,
+          "--ink-primary": palette.inkPrimary,
+          "--ink-secondary": palette.inkSecondary,
+          "--ink-muted": palette.inkMuted,
+          "--border-subtle": palette.borderSubtle,
+          "--border-strong": palette.borderStrong,
+          "--mood-accent": palette.accent,
+          "--accent-ink": palette.accentInk,
+          "--focus-ring": palette.focusRing,
+          "--mood-glow": palette.glow,
+          "--mood-glow-secondary": palette.glowSecondary,
+        };
+        for (const [cssVar, val] of Object.entries(tokenMap)) {
+          if (val) root.style.setProperty(cssVar, val);
+        }
+        ambientCanvas.setAccent(palette.accent);
+      }
+
+      const swatches = tone.swatches || [palette?.bgElevated, palette?.accent, palette?.focusRing];
+      root.style.setProperty("--tone-swatch-a", swatches[1] || palette?.accent || "#ee98ac");
+      root.style.setProperty("--tone-swatch-b", swatches[2] || swatches[1] || "#f3c7a2");
+      ambientCanvas.refreshTheme();
+
+      if (persist) {
+        try {
+          localStorage.setItem("memory_observatory_tone_v1", resolvedKey);
+        } catch (_) {}
+      }
+
+      syncToneOptionStates();
+    }
+
+    // Gently tint secondary ambient aura on scroll without overriding user's chosen romantic tone
     function applyMood(moodKey) {
       const moods = siteConfig.theme.moods || {};
       const mood = moods[moodKey] || Object.values(moods)[0];
       if (!mood) return;
       state.activeMood = moodKey;
       const root = document.documentElement;
-      root.style.setProperty("--mood-accent", mood.accent);
-      root.style.setProperty(
-        "--mood-glow",
-        state.theme === "light" ? mood.glowLight || mood.glowDark : mood.glowDark
-      );
-      ambientCanvas.setAccent(mood.accent);
+      const tones = siteConfig.theme.tones || {};
+      if (tones[state.tone]) {
+        root.style.setProperty(
+          "--mood-glow-secondary",
+          state.theme === "light" ? mood.glowLight || mood.glowDark : mood.glowDark
+        );
+      } else {
+        root.style.setProperty("--mood-accent", mood.accent);
+        root.style.setProperty(
+          "--mood-glow",
+          state.theme === "light" ? mood.glowLight || mood.glowDark : mood.glowDark
+        );
+        ambientCanvas.setAccent(mood.accent);
+      }
     }
 
     function applyTheme(nextTheme) {
@@ -134,11 +209,100 @@
           ? siteConfig.controls.themeToLightLabel
           : siteConfig.controls.themeToDarkLabel
       );
+      applyTone(state.tone, false);
       applyMood(state.activeMood);
-      ambientCanvas.refreshTheme();
       try {
         localStorage.setItem("memory_observatory_theme_v1", state.theme);
       } catch (_) {}
+    }
+
+    function syncToneOptionStates() {
+      if (!toneListEl) return;
+      toneListEl.querySelectorAll(".tone-option").forEach((btn) => {
+        const active = btn.dataset.toneKey === state.tone;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    function positionTonePopover() {
+      if (!tonePopoverEl || !btnToggleTone) return;
+      const rect = btnToggleTone.getBoundingClientRect();
+      const top = Math.min(window.innerHeight - 120, Math.round(rect.bottom + 10));
+      const right = Math.max(12, Math.round(window.innerWidth - rect.right));
+      tonePopoverEl.style.setProperty("--popover-top", `${top}px`);
+      tonePopoverEl.style.setProperty("--popover-right", `${right}px`);
+    }
+
+    function closeTonePopover() {
+      if (!tonePopoverEl) return;
+      if (Object.hasOwn(HTMLElement.prototype, "popover") && tonePopoverEl.matches(":popover-open")) {
+        tonePopoverEl.hidePopover();
+      } else {
+        tonePopoverEl.classList.remove("is-popover-fallback-open");
+      }
+    }
+
+    function renderTonePicker() {
+      if (!toneListEl || !btnToggleTone) return;
+      const tones = siteConfig.theme.tones || {};
+      const keys = Object.keys(tones);
+      const showPicker = Boolean(siteConfig.theme.allowToneToggle && keys.length > 1);
+      btnToggleTone.hidden = !showPicker;
+      btnToggleTone.setAttribute(
+        "aria-label",
+        siteConfig.controls.tonePickerOpenLabel || "Chọn tông màu"
+      );
+
+      const titleEl = document.getElementById("tone-popover-title");
+      const subEl = document.getElementById("tone-popover-subtitle");
+      if (titleEl) titleEl.textContent = siteConfig.controls.tonePickerTitle || "Sắc Màu Không Gian";
+      if (subEl) subEl.textContent = siteConfig.controls.tonePickerSubtitle || "";
+
+      toneListEl.replaceChildren();
+      keys.forEach((key) => {
+        const tone = tones[key];
+        const sw = tone.swatches || [tone.dark?.bgElevated, tone.dark?.accent, tone.dark?.focusRing];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tone-option${key === state.tone ? " is-active" : ""}`;
+        btn.dataset.toneKey = key;
+        btn.setAttribute("aria-pressed", String(key === state.tone));
+
+        const swatch = document.createElement("span");
+        swatch.className = "tone-option__swatch";
+        swatch.setAttribute("aria-hidden", "true");
+        swatch.style.setProperty("--sw-a", sw[0] || "#1a0e16");
+        swatch.style.setProperty("--sw-b", sw[1] || "#ee98ac");
+        swatch.style.setProperty("--sw-c", sw[2] || "#f3c7a2");
+
+        const textWrap = document.createElement("span");
+        textWrap.className = "tone-option__text";
+        const nameEl = document.createElement("span");
+        nameEl.className = "tone-option__name";
+        nameEl.textContent = tone.label || key;
+        const descEl = document.createElement("span");
+        descEl.className = "tone-option__desc";
+        descEl.textContent = tone.description || "";
+        textWrap.append(nameEl, descEl);
+
+        const check = document.createElement("span");
+        check.className = "tone-option__check";
+        check.setAttribute("aria-hidden", "true");
+        check.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
+        btn.append(swatch, textWrap, check);
+        btn.addEventListener("click", () => {
+          applyTone(key, true);
+          closeTonePopover();
+          showToast(
+            template(siteConfig.controls.toneChangedToast || "{tone}", {
+              tone: tone.label || key,
+            })
+          );
+        });
+        toneListEl.appendChild(btn);
+      });
     }
 
     function hydrateStaticTexts() {
@@ -222,6 +386,7 @@
         `${cfg.footer.copyrightPrefix} ${cfg.meta.author || cfg.brand.name}`.trim();
 
       document.body.classList.toggle("is-grain-off", !cfg.theme.enableFilmGrain);
+      renderTonePicker();
     }
 
     function renderHeroStatsAndEchoes() {
@@ -540,6 +705,10 @@
           siteConfig.brand.name = updates.brandName;
           siteConfig.meta.pageTitle = `${updates.brandName} — ${siteConfig.brand.tagline}`;
         }
+        if (updates.defaultTone && siteConfig.theme.tones?.[updates.defaultTone]) {
+          siteConfig.theme.defaultTone = updates.defaultTone;
+          applyTone(updates.defaultTone, true);
+        }
         if (updates.heroLine1) siteConfig.hero.titleLine1 = updates.heroLine1;
         if (updates.heroLine2) siteConfig.hero.titleLine2 = updates.heroLine2;
         if (updates.heroSubtitle) siteConfig.hero.subtitle = updates.heroSubtitle;
@@ -577,7 +746,9 @@
         siteConfig = getSiteConfig(currentLang);
         rawMemories = JSON.parse(JSON.stringify(initialRawSnapshot));
         allMemories = normalizeMemories(rawMemories, siteConfig);
+        state.tone = siteConfig.theme.defaultTone || state.tone;
         hydrateStaticTexts();
+        applyTone(state.tone, true);
         renderHeroStatsAndEchoes();
         applyFiltersAndRender(true);
         showToast(siteConfig.studioUi?.resetFeedback || "Đã khôi phục cấu hình ban đầu.");
@@ -618,6 +789,27 @@
     btnToggleTheme.addEventListener("click", () => {
       applyTheme(state.theme === "dark" ? "light" : "dark");
     });
+
+    // Tone Picker Popover positioning + fallback for older browsers without Popover API
+    if (tonePopoverEl && btnToggleTone) {
+      if (Object.hasOwn(HTMLElement.prototype, "popover")) {
+        tonePopoverEl.addEventListener("beforetoggle", (e) => {
+          if (e.newState === "open") positionTonePopover();
+        });
+      } else {
+        btnToggleTone.addEventListener("click", (e) => {
+          e.stopPropagation();
+          positionTonePopover();
+          tonePopoverEl.classList.toggle("is-popover-fallback-open");
+        });
+        document.addEventListener("click", (e) => {
+          if (!tonePopoverEl.contains(e.target) && e.target !== btnToggleTone) {
+            tonePopoverEl.classList.remove("is-popover-fallback-open");
+          }
+        });
+      }
+      window.addEventListener("resize", positionTonePopover, { passive: true });
+    }
 
     if (btnToggleLang) {
       btnToggleLang.addEventListener("click", () => {

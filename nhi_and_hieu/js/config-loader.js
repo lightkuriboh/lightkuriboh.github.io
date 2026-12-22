@@ -57,10 +57,13 @@
       theme: {
         defaultMode: "dark",
         allowModeToggle: true,
+        defaultTone: "velvet-rose",
+        allowToneToggle: true,
         defaultView: "timeline",
         enableAmbientParticles: true,
         enableFilmGrain: true,
         enableTiltEffect: true,
+        tones: {},
         moods: {
           golden: {
             label: "Golden Hour",

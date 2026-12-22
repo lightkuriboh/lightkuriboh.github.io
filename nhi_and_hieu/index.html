@@ -70,6 +70,10 @@
         <div class="icon-actions">
           <button type="button" class="icon-btn lang-btn" id="btn-toggle-lang" aria-label="Switch interface language to English">VI</button>
 
+          <button type="button" class="icon-btn tone-trigger-btn" id="btn-toggle-tone" popovertarget="tone-popover" aria-label="Chọn tông màu lãng mạn">
+            <span class="tone-trigger-btn__orb" id="tone-trigger-orb" aria-hidden="true"></span>
+          </button>
+
           <button type="button" class="icon-btn" id="btn-toggle-sound" aria-label="Bật nhạc nền dịu nhẹ">
             <svg class="icon-sound-off" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
             <svg class="icon-sound-on" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
@@ -462,9 +466,15 @@
         <!-- Tab 2: Quick Site Texts -->
         <section id="studio-panel-site" role="tabpanel" aria-labelledby="studio-tab-site" class="studio-panel" hidden>
           <form id="studio-site-form" class="studio-form">
-            <div class="field">
-              <label for="st-site-name" id="lbl-st-site-name"></label>
-              <input type="text" id="st-site-name">
+            <div class="studio-grid-2">
+              <div class="field">
+                <label for="st-site-name" id="lbl-st-site-name"></label>
+                <input type="text" id="st-site-name">
+              </div>
+              <div class="field">
+                <label for="st-default-tone" id="lbl-st-default-tone"></label>
+                <select id="st-default-tone"></select>
+              </div>
             </div>
             <div class="studio-grid-2">
               <div class="field">
@@ -505,6 +515,15 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Native Top-Layer Tone Switcher Popover (Progressive Enhancement) -->
+  <div id="tone-popover" class="tone-popover" popover="auto" role="region" aria-labelledby="tone-popover-title">
+    <div class="tone-popover__header">
+      <h2 class="tone-popover__title" id="tone-popover-title">Sắc Màu Không Gian</h2>
+      <p class="tone-popover__subtitle" id="tone-popover-subtitle">Chọn bảng màu phù hợp với cảm xúc hôm nay</p>
+    </div>
+    <div class="tone-popover__list" id="tone-popover-list" role="group" aria-labelledby="tone-popover-title"></div>
+  </div>
 
   <!-- Toast Notification & Centralized Accessible Live Region -->
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite" aria-atomic="true"></div>

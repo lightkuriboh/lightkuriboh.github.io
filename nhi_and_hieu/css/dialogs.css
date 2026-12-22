@@ -421,7 +421,7 @@ dialog[open]:where(:not([data-closing]))::backdrop {
 .studio-tab.is-active {
   background: var(--mood-accent);
   border-color: var(--mood-accent);
-  color: #16120e;
+  color: var(--accent-ink, #16120e);
   font-weight: 600;
 }
 

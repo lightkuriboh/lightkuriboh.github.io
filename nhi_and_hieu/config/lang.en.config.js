@@ -16,6 +16,32 @@ window.MEMORY_SITE_EN_CONFIG = {
     author: "Nhi & Hieu",
   },
   theme: {
+    tones: {
+      "velvet-rose": {
+        label: "Velvet Rose",
+        description: "Deep burgundy velvet with warm rose-champagne light",
+      },
+      "blush-dream": {
+        label: "Blush Sunset",
+        description: "Sweet sakura-peony blush bathed in lavender twilight",
+      },
+      "champagne-candle": {
+        label: "Candlelit Champagne",
+        description: "Warm anniversary candlelight & burnished champagne gold",
+      },
+      "lavender-dusk": {
+        label: "Lavender Twilight",
+        description: "Dreamy stargazing indigo with soft lilac & rose shimmer",
+      },
+      "peach-blossom": {
+        label: "Morning Peach Blossom",
+        description: "Tender coral-apricot and sunlit spring warmth",
+      },
+      "cinema-velvet": {
+        label: "Classic Cinema Velvet",
+        description: "Original obsidian film darkroom & antique 35mm gold",
+      },
+    },
     moods: {
       ember: { label: "Warm Lantern" },
       forest: { label: "Misty Pine" },
@@ -129,6 +155,10 @@ window.MEMORY_SITE_EN_CONFIG = {
     soundOnLabel: "Play ambient sound",
     soundOffLabel: "Mute ambient sound",
     studioOpenLabel: "Open Memory Studio",
+    tonePickerOpenLabel: "Choose romantic color tone",
+    tonePickerTitle: "Atmosphere Tones",
+    tonePickerSubtitle: "Pick a color palette that matches the mood",
+    toneChangedToast: "Switched tone to {tone}",
     resultsCountSingular: "Showing {count} memory",
     resultsCountPlural: "Showing {count} memories",
     emptyTitle: "No memories match this lens",
@@ -202,6 +232,7 @@ window.MEMORY_SITE_EN_CONFIG = {
     photoPathsTextareaLabel: "Or list photo paths (one per line)",
     addMemorySubmit: "Add to Live Preview",
     siteTitleLabel: "Site Name",
+    defaultToneLabel: "Default Page Color Tone",
     heroLine1Label: "Hero Title Line 1",
     heroLine2Label: "Hero Title Line 2",
     heroSubtitleLabel: "Hero Subtitle",

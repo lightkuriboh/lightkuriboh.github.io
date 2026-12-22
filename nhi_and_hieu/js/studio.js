@@ -68,7 +68,8 @@
       setLabel("lbl-st-photo-paths", ui.photoPathsTextareaLabel || "Photo paths");
       setLabel("st-btn-submit", ui.addMemorySubmit || "Add to Live Preview");
 
-      setLabel("lbl-st-site-name", ui.siteTitleLabel || "Site Name");
+      setLabel("lbl-st-site-name", ui.siteTitleLabel || "Tên trang");
+      setLabel("lbl-st-default-tone", ui.defaultToneLabel || "Tông màu mặc định");
       setLabel("lbl-st-hero-1", ui.heroLine1Label || "Hero Line 1");
       setLabel("lbl-st-hero-2", ui.heroLine2Label || "Hero Line 2");
       setLabel("lbl-st-hero-sub", ui.heroSubtitleLabel || "Hero Subtitle");
@@ -82,7 +83,18 @@
       setLabel("st-btn-copy-site", ui.copySiteBtn || "Copy site.config.js");
       setLabel("st-btn-reset-session", ui.resetSessionBtn || "Reset Preview Edits");
 
-      // Populate mood & layout selects
+      // Populate mood, tone & layout selects
+      const toneSelect = document.getElementById("st-default-tone");
+      if (toneSelect) {
+        toneSelect.replaceChildren();
+        for (const [key, tone] of Object.entries(cfg.theme.tones || {})) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = tone.label || key;
+          toneSelect.appendChild(opt);
+        }
+      }
+
       const moodSelect = document.getElementById("st-mood");
       moodSelect.replaceChildren();
       for (const [key, mood] of Object.entries(cfg.theme.moods || {})) {
@@ -112,6 +124,10 @@
 
     function syncSiteFormFields() {
       document.getElementById("st-site-name").value = siteConfig.brand.name || "";
+      const toneSelect = document.getElementById("st-default-tone");
+      if (toneSelect) {
+        toneSelect.value = siteConfig.theme.defaultTone || Object.keys(siteConfig.theme.tones || {})[0] || "";
+      }
       document.getElementById("st-hero-1").value = siteConfig.hero.titleLine1 || "";
       document.getElementById("st-hero-2").value = siteConfig.hero.titleLine2 || "";
       document.getElementById("st-hero-sub").value = siteConfig.hero.subtitle || "";
@@ -260,6 +276,7 @@
       e.preventDefault();
       callbacks.onUpdateSiteCopy({
         brandName: document.getElementById("st-site-name").value.trim(),
+        defaultTone: document.getElementById("st-default-tone")?.value || "",
         heroLine1: document.getElementById("st-hero-1").value.trim(),
         heroLine2: document.getElementById("st-hero-2").value.trim(),
         heroSubtitle: document.getElementById("st-hero-sub").value.trim(),

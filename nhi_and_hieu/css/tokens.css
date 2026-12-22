@@ -8,27 +8,28 @@
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Dynamic Mood Palette (updated live by scrollytelling observer) */
-  --mood-accent: #e5c176;
-  --mood-glow: rgba(229, 188, 98, 0.24);
-  --mood-glow-secondary: rgba(159, 154, 232, 0.14);
+  /* Dynamic Tone & Mood Palette (hydrated live from site.config.js -> theme.tones) */
+  --mood-accent: #ee98ac;
+  --accent-ink: #1d0c13;
+  --mood-glow: rgba(232, 118, 152, 0.28);
+  --mood-glow-secondary: rgba(242, 184, 146, 0.18);
 
-  /* Dark Theme (Default: Cinema Velvet) */
-  --bg-canvas: #0b0a0f;
-  --bg-elevated: #14121b;
-  --bg-surface: rgba(24, 21, 31, 0.72);
-  --bg-surface-strong: rgba(20, 18, 27, 0.92);
-  --bg-glass: rgba(18, 16, 25, 0.66);
-  --bg-polaroid: #f6f1e7;
-  --ink-polaroid: #221d1a;
-  --ink-polaroid-muted: #655950;
+  /* Dark Theme Default (Velvet Rose — Hoa Hồng Nhung) */
+  --bg-canvas: #120a10;
+  --bg-elevated: #1c1018;
+  --bg-surface: rgba(33, 18, 28, 0.74);
+  --bg-surface-strong: rgba(28, 15, 24, 0.94);
+  --bg-glass: rgba(24, 13, 20, 0.72);
+  --bg-polaroid: #fbf4f2;
+  --ink-polaroid: #26181d;
+  --ink-polaroid-muted: #6c525c;
 
-  --ink-primary: #f5efe6;
-  --ink-secondary: #c7bdb0;
-  --ink-muted: #93887b;
-  --border-subtle: rgba(245, 239, 230, 0.11);
-  --border-strong: rgba(245, 239, 230, 0.24);
-  --focus-ring: #f2cf88;
+  --ink-primary: #fbf1f4;
+  --ink-secondary: #d7bfc8;
+  --ink-muted: #a48692;
+  --border-subtle: rgba(251, 224, 234, 0.13);
+  --border-strong: rgba(251, 210, 224, 0.28);
+  --focus-ring: #f7b4c4;
 
   /* Shadows */
   --shadow-frame: 0 26px 70px rgba(0, 0, 0, 0.62), 0 4px 16px rgba(0, 0, 0, 0.42);
@@ -49,26 +50,28 @@
 }
 
 :root[data-theme="light"] {
-  --bg-canvas: #f7f1e7;
-  --bg-elevated: #fffcf7;
-  --bg-surface: rgba(255, 252, 246, 0.8);
-  --bg-surface-strong: rgba(255, 252, 246, 0.96);
-  --bg-glass: rgba(251, 246, 237, 0.78);
-  --bg-polaroid: #fffdf9;
-  --ink-polaroid: #241e19;
-  --ink-polaroid-muted: #6b5e54;
+  --bg-canvas: #fdf3f5;
+  --bg-elevated: #fffafb;
+  --bg-surface: rgba(255, 248, 250, 0.84);
+  --bg-surface-strong: rgba(255, 250, 251, 0.96);
+  --bg-glass: rgba(253, 242, 245, 0.82);
+  --bg-polaroid: #fffdfb;
+  --ink-polaroid: #29141d;
+  --ink-polaroid-muted: #705460;
 
-  --ink-primary: #1e1915;
-  --ink-secondary: #4c4239;
-  --ink-muted: #706358;
-  --border-subtle: rgba(30, 25, 21, 0.11);
-  --border-strong: rgba(30, 25, 21, 0.24);
-  --focus-ring: #9d5b1f;
+  --ink-primary: #29141d;
+  --ink-secondary: #5e3b49;
+  --ink-muted: #84606e;
+  --border-subtle: rgba(92, 34, 56, 0.12);
+  --border-strong: rgba(92, 34, 56, 0.25);
+  --focus-ring: #a33555;
+  --mood-accent: #bc4768;
+  --accent-ink: #fff9fa;
 
-  --mood-glow: rgba(204, 145, 72, 0.16);
-  --mood-glow-secondary: rgba(110, 138, 178, 0.12);
+  --mood-glow: rgba(218, 108, 142, 0.18);
+  --mood-glow-secondary: rgba(232, 166, 134, 0.14);
 
-  --shadow-frame: 0 24px 60px rgba(48, 34, 20, 0.16), 0 4px 14px rgba(48, 34, 20, 0.08);
-  --shadow-card: 0 14px 36px rgba(48, 34, 20, 0.1);
-  --shadow-polaroid: 0 18px 36px rgba(42, 30, 18, 0.18), 0 2px 6px rgba(42, 30, 18, 0.1);
+  --shadow-frame: 0 24px 60px rgba(68, 24, 42, 0.15), 0 4px 14px rgba(68, 24, 42, 0.08);
+  --shadow-card: 0 14px 36px rgba(68, 24, 42, 0.09);
+  --shadow-polaroid: 0 18px 36px rgba(62, 24, 38, 0.16), 0 2px 6px rgba(62, 24, 38, 0.09);
 }
