@@ -17,6 +17,14 @@ window.MEMORY_SITE_EN_CONFIG = {
   },
   theme: {
     tones: {
+      "christmas-eve": {
+        label: "Christmas Eve Snowfall",
+        description: "Cozy evergreen pine, crimson berry glow, fairy lights & popping snow",
+      },
+      "winter-wonderland": {
+        label: "Winter Wonderland",
+        description: "Frosted twilight blue, crystalline silver & gentle popping snow",
+      },
       "velvet-rose": {
         label: "Velvet Rose",
         description: "Deep burgundy velvet with warm rose-champagne light",

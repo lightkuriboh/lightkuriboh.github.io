@@ -43,7 +43,7 @@
     const toneKeys = Object.keys(siteConfig.theme.tones || {});
     const defaultToneKey = siteConfig.theme.tones?.[siteConfig.theme.defaultTone]
       ? siteConfig.theme.defaultTone
-      : toneKeys[0] || "velvet-rose";
+      : toneKeys[0] || "christmas-eve";
 
     const state = {
       view: siteConfig.theme.defaultView === "playground" ? "playground" : "timeline",
@@ -164,9 +164,22 @@
       }
 
       const swatches = tone.swatches || [palette?.bgElevated, palette?.accent, palette?.focusRing];
-      root.style.setProperty("--tone-swatch-a", swatches[1] || palette?.accent || "#ee98ac");
-      root.style.setProperty("--tone-swatch-b", swatches[2] || swatches[1] || "#f3c7a2");
+      root.style.setProperty("--tone-swatch-a", swatches[1] || palette?.accent || "#ef6c7c");
+      root.style.setProperty("--tone-swatch-b", swatches[2] || swatches[1] || "#f2ca78");
       ambientCanvas.refreshTheme();
+
+      // Activate or cleanly disable seasonal Christmas popping snow & fairy-light garland
+      const seasonalEffect =
+        siteConfig.theme.enableSeasonalEffects !== false ? tone.effects || "" : "";
+      if (seasonalEffect) {
+        root.dataset.toneEffects = seasonalEffect;
+      } else {
+        delete root.dataset.toneEffects;
+      }
+      if (snowEngine) {
+        snowEngine.setColors(tone.snowColors);
+        snowEngine.setActive(seasonalEffect === "christmas");
+      }
 
       if (persist) {
         try {
@@ -281,6 +294,13 @@
         const nameEl = document.createElement("span");
         nameEl.className = "tone-option__name";
         nameEl.textContent = tone.label || key;
+        if (tone.effects === "christmas") {
+          const badge = document.createElement("span");
+          badge.className = "tone-option__badge";
+          badge.setAttribute("aria-hidden", "true");
+          badge.textContent = "❄";
+          nameEl.appendChild(badge);
+        }
         const descEl = document.createElement("span");
         descEl.className = "tone-option__desc";
         descEl.textContent = tone.description || "";
@@ -645,6 +665,11 @@
       ambientCanvas.setPaused(true);
     }
 
+    const snowEngine = window.MemoryApp.createSnowEngine
+      ? window.MemoryApp.createSnowEngine(document.getElementById("snow-canvas"))
+      : null;
+    window.MemoryApp.snowEngine = snowEngine;
+
     const audioEngine = window.MemoryApp.createAudioEngine(siteConfig.audio);
 
     const lightbox = window.MemoryApp.createLightbox(siteConfig, {
@@ -835,6 +860,7 @@
       state.motionPaused = !state.motionPaused;
       document.body.classList.toggle("is-motion-paused", state.motionPaused);
       ambientCanvas.setPaused(state.motionPaused || !siteConfig.theme.enableAmbientParticles);
+      if (snowEngine) snowEngine.setPaused(state.motionPaused);
       // Label toggles Pause <-> Resume so we intentionally omit aria-pressed
       btnToggleMotion.setAttribute(
         "aria-label",

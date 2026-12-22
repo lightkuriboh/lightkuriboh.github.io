@@ -160,6 +160,145 @@ body.is-grain-off .film-grain {
   display: none;
 }
 
+/* ── Seasonal Christmas Popping Snow Canvas & Festive Decorations ── */
+.snow-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.65s ease;
+}
+
+.snow-canvas.is-active {
+  opacity: 1;
+}
+
+.christmas-garland {
+  position: fixed;
+  top: calc(var(--header-height) - 10px);
+  left: 0;
+  right: 0;
+  height: 44px;
+  z-index: 112;
+  pointer-events: none;
+  color: #5b826d;
+  opacity: 0;
+  transform: translateY(-10px);
+  transition: opacity 0.6s var(--ease-cinema), transform 0.6s var(--ease-cinema);
+}
+
+:root[data-tone-effects="christmas"] .christmas-garland {
+  opacity: 0.94;
+  transform: translateY(0);
+}
+
+:root[data-tone="winter-wonderland"] .christmas-garland {
+  color: #7ea8cc;
+}
+
+.christmas-garland__svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.garland-bulb {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.garland-bulb--gold {
+  fill: #f6d17c;
+  filter: drop-shadow(0 0 6px rgba(246, 209, 124, 0.85));
+}
+
+.garland-bulb--ruby {
+  fill: #ef6777;
+  filter: drop-shadow(0 0 6px rgba(239, 103, 119, 0.85));
+}
+
+.garland-bulb--frost {
+  fill: #e8f5ff;
+  filter: drop-shadow(0 0 6px rgba(208, 234, 255, 0.9));
+}
+
+:root[data-tone="winter-wonderland"] .garland-bulb--ruby {
+  fill: #8fd0f8;
+  filter: drop-shadow(0 0 6px rgba(143, 208, 248, 0.9));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fairy-breathe {
+    0%, 100% {
+      opacity: 0.48;
+      transform: scale(0.88);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.16);
+    }
+  }
+
+  :root[data-tone-effects="christmas"] .garland-bulb:nth-child(3n + 1) {
+    animation: fairy-breathe 4.2s ease-in-out infinite;
+  }
+  :root[data-tone-effects="christmas"] .garland-bulb:nth-child(3n + 2) {
+    animation: fairy-breathe 5.1s ease-in-out -1.7s infinite;
+  }
+  :root[data-tone-effects="christmas"] .garland-bulb:nth-child(3n) {
+    animation: fairy-breathe 4.7s ease-in-out -3.1s infinite;
+  }
+}
+
+.christmas-hero-decor {
+  position: absolute;
+  inset: calc(var(--header-height) + 14px) clamp(12px, 3vw, 34px) auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  color: #7ca88f;
+  transition: opacity 0.65s ease;
+}
+
+:root[data-tone-effects="christmas"] .christmas-hero-decor {
+  opacity: 0.88;
+}
+
+:root[data-tone="winter-wonderland"] .christmas-hero-decor {
+  color: #9ec8ea;
+}
+
+.christmas-crest {
+  width: clamp(110px, 14vw, 180px);
+  height: auto;
+}
+
+/* Subtle frosted snow highlight on hero stats & tone option badge */
+:root[data-tone-effects="christmas"] .hero-stats {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 12px 34px rgba(0, 0, 0, 0.25);
+}
+
+.tone-option__badge {
+  font-size: 0.72rem;
+  margin-left: 5px;
+  opacity: 0.85;
+}
+
+@media (max-width: 780px) {
+  .christmas-garland {
+    top: 86px;
+    height: 30px;
+  }
+  .christmas-hero-decor {
+    display: none;
+  }
+}
+
 /* ── Minimal Floating Glass Header ── */
 .site-header {
   position: fixed;

@@ -9,27 +9,27 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Dynamic Tone & Mood Palette (hydrated live from site.config.js -> theme.tones) */
-  --mood-accent: #ee98ac;
-  --accent-ink: #1d0c13;
-  --mood-glow: rgba(232, 118, 152, 0.28);
-  --mood-glow-secondary: rgba(242, 184, 146, 0.18);
+  --mood-accent: #ef6c7c;
+  --accent-ink: #fff9f8;
+  --mood-glow: rgba(226, 82, 102, 0.27);
+  --mood-glow-secondary: rgba(240, 196, 110, 0.22);
 
-  /* Dark Theme Default (Velvet Rose — Hoa Hồng Nhung) */
-  --bg-canvas: #120a10;
-  --bg-elevated: #1c1018;
-  --bg-surface: rgba(33, 18, 28, 0.74);
-  --bg-surface-strong: rgba(28, 15, 24, 0.94);
-  --bg-glass: rgba(24, 13, 20, 0.72);
-  --bg-polaroid: #fbf4f2;
-  --ink-polaroid: #26181d;
-  --ink-polaroid-muted: #6c525c;
+  /* Dark Theme Default (Christmas Eve Snowfall — Đêm Giáng Sinh Tuyết Rơi) */
+  --bg-canvas: #081310;
+  --bg-elevated: #0f201b;
+  --bg-surface: rgba(17, 36, 30, 0.76);
+  --bg-surface-strong: rgba(14, 29, 25, 0.94);
+  --bg-glass: rgba(11, 24, 20, 0.74);
+  --bg-polaroid: #fbf6f0;
+  --ink-polaroid: #1d2620;
+  --ink-polaroid-muted: #5b665e;
 
-  --ink-primary: #fbf1f4;
-  --ink-secondary: #d7bfc8;
-  --ink-muted: #a48692;
-  --border-subtle: rgba(251, 224, 234, 0.13);
-  --border-strong: rgba(251, 210, 224, 0.28);
-  --focus-ring: #f7b4c4;
+  --ink-primary: #faf4ec;
+  --ink-secondary: #d2cfc6;
+  --ink-muted: #95a198;
+  --border-subtle: rgba(244, 214, 158, 0.16);
+  --border-strong: rgba(242, 198, 126, 0.34);
+  --focus-ring: #f4cd7d;
 
   /* Shadows */
   --shadow-frame: 0 26px 70px rgba(0, 0, 0, 0.62), 0 4px 16px rgba(0, 0, 0, 0.42);

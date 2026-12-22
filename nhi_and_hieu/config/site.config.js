@@ -25,17 +25,21 @@ window.MEMORY_SITE_CONFIG = {
     defaultMode: "dark", // "dark" (Rạp Phim Trầm Ấm) | "light" (Trang Album Nắng Sớm)
     allowModeToggle: true,
     /**
-     * Tông màu mặc định của toàn trang — mặc định là tông lãng mạn "velvet-rose".
+     * Tông màu mặc định của toàn trang — hiện đặt là tông Giáng Sinh "christmas-eve"
+     * kèm hiệu ứng tuyết rơi vỡ lấp lánh & dây đèn lễ hội.
      * Các lựa chọn có sẵn:
-     *   "velvet-rose"      (Hoa Hồng Nhung — lãng mạn, trầm ấm)
-     *   "blush-dream"      (Hồng Phấn Hoàng Hôn — ngọt ngào, mơ mộng)
-     *   "champagne-candle" (Ánh Nến Champagne — cổ điển, ấm cúng)
-     *   "lavender-dusk"    (Hoàng Hôn Oải Hương — thơ mộng, bầu trời sao)
-     *   "peach-blossom"    (Đào Phai Nắng Mai — dịu nhẹ, rạng rỡ)
-     *   "cinema-velvet"    (Rạp Phim Cổ Điển — đen trầm & vàng đồng)
+     *   "christmas-eve"     (Đêm Giáng Sinh Tuyết Rơi — thông xanh, đỏ ấm, ánh vàng & tuyết rơi)
+     *   "winter-wonderland" (Tuyết Trắng Đêm Đông — xanh băng tuyết, ánh bạc & tuyết rơi)
+     *   "velvet-rose"       (Hoa Hồng Nhung — lãng mạn, trầm ấm)
+     *   "blush-dream"       (Hồng Phấn Hoàng Hôn — ngọt ngào, mơ mộng)
+     *   "champagne-candle"  (Ánh Nến Champagne — cổ điển, ấm cúng)
+     *   "lavender-dusk"     (Hoàng Hôn Oải Hương — thơ mộng, bầu trời sao)
+     *   "peach-blossom"     (Đào Phai Nắng Mai — dịu nhẹ, rạng rỡ)
+     *   "cinema-velvet"     (Rạp Phim Cổ Điển — đen trầm & vàng đồng)
      */
-    defaultTone: "velvet-rose",
+    defaultTone: "christmas-eve",
     allowToneToggle: true,
+    enableSeasonalEffects: true, // Bật tuyết rơi bấm nổ & dây đèn trang trí cho các tông Giáng Sinh
     defaultView: "timeline", // "timeline" | "playground"
     enableAmbientParticles: true,
     enableFilmGrain: true,
@@ -45,6 +49,88 @@ window.MEMORY_SITE_CONFIG = {
      * Mỗi tông hỗ trợ đầy đủ cả chế độ Tối (dark) và Sáng (light).
      */
     tones: {
+      "christmas-eve": {
+        label: "Đêm Giáng Sinh Tuyết Rơi",
+        description: "Thông xanh ấm áp, sắc đỏ rượu vang, dây đèn & tuyết rơi lấp lánh",
+        effects: "christmas",
+        swatches: ["#0d221c", "#e85d6f", "#f2ca78"],
+        snowColors: ["#ffffff", "#fff3dc", "#ffd5dc", "#f4d08a"],
+        dark: {
+          bgCanvas: "#081310",
+          bgElevated: "#0f201b",
+          bgSurface: "rgba(17, 36, 30, 0.76)",
+          bgSurfaceStrong: "rgba(14, 29, 25, 0.94)",
+          bgGlass: "rgba(11, 24, 20, 0.74)",
+          inkPrimary: "#faf4ec",
+          inkSecondary: "#d2cfc6",
+          inkMuted: "#95a198",
+          borderSubtle: "rgba(244, 214, 158, 0.16)",
+          borderStrong: "rgba(242, 198, 126, 0.34)",
+          accent: "#ef6c7c",
+          accentInk: "#fff9f8",
+          focusRing: "#f4cd7d",
+          glow: "rgba(226, 82, 102, 0.27)",
+          glowSecondary: "rgba(240, 196, 110, 0.22)",
+        },
+        light: {
+          bgCanvas: "#fbf5ef",
+          bgElevated: "#fffdfa",
+          bgSurface: "rgba(255, 251, 247, 0.86)",
+          bgSurfaceStrong: "rgba(255, 252, 249, 0.97)",
+          bgGlass: "rgba(252, 245, 239, 0.84)",
+          inkPrimary: "#1b2620",
+          inkSecondary: "#455249",
+          inkMuted: "#6c766e",
+          borderSubtle: "rgba(156, 46, 64, 0.13)",
+          borderStrong: "rgba(156, 46, 64, 0.26)",
+          accent: "#b82d44",
+          accentInk: "#fffaf8",
+          focusRing: "#961e32",
+          glow: "rgba(208, 66, 88, 0.17)",
+          glowSecondary: "rgba(214, 166, 78, 0.17)",
+        },
+      },
+      "winter-wonderland": {
+        label: "Tuyết Trắng Đêm Đông",
+        description: "Đêm đông xanh sương giá, ánh bạc pha lê & tuyết rơi dịu dàng",
+        effects: "christmas",
+        swatches: ["#0d192b", "#8fd0f8", "#f3d9a4"],
+        snowColors: ["#ffffff", "#e2f3ff", "#c4e4ff", "#f8e7c2"],
+        dark: {
+          bgCanvas: "#09111d",
+          bgElevated: "#101d30",
+          bgSurface: "rgba(18, 32, 54, 0.76)",
+          bgSurfaceStrong: "rgba(14, 26, 44, 0.94)",
+          bgGlass: "rgba(12, 22, 38, 0.74)",
+          inkPrimary: "#f2f7fd",
+          inkSecondary: "#bfd0e4",
+          inkMuted: "#869bb5",
+          borderSubtle: "rgba(196, 226, 255, 0.15)",
+          borderStrong: "rgba(176, 218, 255, 0.3)",
+          accent: "#8fd0f8",
+          accentInk: "#0a1624",
+          focusRing: "#bde4ff",
+          glow: "rgba(116, 192, 245, 0.27)",
+          glowSecondary: "rgba(242, 210, 148, 0.18)",
+        },
+        light: {
+          bgCanvas: "#f2f7fc",
+          bgElevated: "#fbfdff",
+          bgSurface: "rgba(248, 252, 255, 0.86)",
+          bgSurfaceStrong: "rgba(251, 253, 255, 0.97)",
+          bgGlass: "rgba(241, 247, 253, 0.84)",
+          inkPrimary: "#132236",
+          inkSecondary: "#3d536e",
+          inkMuted: "#647a94",
+          borderSubtle: "rgba(32, 76, 128, 0.12)",
+          borderStrong: "rgba(32, 76, 128, 0.24)",
+          accent: "#286ca8",
+          accentInk: "#f7fbff",
+          focusRing: "#1c5488",
+          glow: "rgba(92, 166, 232, 0.18)",
+          glowSecondary: "rgba(214, 178, 108, 0.14)",
+        },
+      },
       "velvet-rose": {
         label: "Hoa Hồng Nhung",
         description: "Trầm ấm, sâu lắng với sắc hồng nhung & ánh sâm panh",

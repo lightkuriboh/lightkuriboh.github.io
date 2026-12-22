@@ -57,8 +57,9 @@
       theme: {
         defaultMode: "dark",
         allowModeToggle: true,
-        defaultTone: "velvet-rose",
+        defaultTone: "christmas-eve",
         allowToneToggle: true,
+        enableSeasonalEffects: true,
         defaultView: "timeline",
         enableAmbientParticles: true,
         enableFilmGrain: true,
