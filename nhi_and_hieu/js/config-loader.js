@@ -25,6 +25,8 @@
 
   function slugify(str, fallbackIndex) {
     const base = String(str || "")
+      .replace(/đ/g, "d")
+      .replace(/Đ/g, "D")
       .toLowerCase()
       .normalize("NFKD")
       .replace(/[\u0300-\u036f]/g, "")
@@ -41,14 +43,15 @@
     return result;
   }
 
-  function getSiteConfig() {
+  function getSiteConfig(langOverride) {
     const userCfg = window.MEMORY_SITE_CONFIG || {};
     const defaults = {
       meta: {
-        lang: "en",
-        locale: "en-US",
-        pageTitle: "Memory Observatory",
-        description: "Interactive memory archive",
+        lang: "vi",
+        locale: "vi-VN",
+        enableLanguageToggle: true,
+        pageTitle: "Đài Ký Ức",
+        description: "Không gian lưu giữ kỷ niệm tương tác",
         author: "",
       },
       theme: {
@@ -192,7 +195,11 @@
       dates: {},
       footer: { dedication: "", shortcutSummary: "", copyrightPrefix: "" },
     };
-    return deepMerge(defaults, userCfg);
+    let merged = deepMerge(defaults, userCfg);
+    if (langOverride === "en" && isPlainObject(window.MEMORY_SITE_EN_CONFIG)) {
+      merged = deepMerge(merged, window.MEMORY_SITE_EN_CONFIG);
+    }
+    return merged;
   }
 
   function normalizeMemories(rawList, siteConfig) {

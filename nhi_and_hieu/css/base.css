@@ -351,6 +351,15 @@ body.is-grain-off .film-grain {
   border-color: color-mix(in srgb, var(--mood-accent) 55%, transparent);
 }
 
+.lang-btn {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 0 9px;
+  color: var(--ink-primary);
+}
+
 .icon-btn--dark {
   background: rgba(15, 13, 20, 0.72);
   border-color: rgba(255, 255, 255, 0.18);
@@ -784,14 +793,22 @@ body.is-motion-paused *::after {
     min-height: 36px;
     gap: 8px;
     order: 1;
+    min-width: 0;
+    max-width: calc(100% - 196px);
   }
   .brand-mark__monogram {
     height: 32px;
     font-size: 0.88rem;
     padding: 0 10px;
   }
+  .brand-mark__meta {
+    min-width: 0;
+    overflow: hidden;
+  }
   .brand-mark__name {
     font-size: 1.05rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .brand-mark__tagline {
     display: none;

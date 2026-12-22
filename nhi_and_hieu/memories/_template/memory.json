@@ -1,17 +1,17 @@
 {
-  "title": "Example Memory Title",
+  "title": "Tiêu Đề Kỷ Niệm Mẫu",
   "date": "2026-12-22",
-  "location": "City or Place Name",
+  "location": "Tên Thành Phố Hoặc Địa Điểm",
   "mood": "golden",
   "layout": "auto",
   "milestone": false,
-  "tags": ["travel", "autumn"],
-  "quote": "Optional short quote or remembered line.",
+  "tags": ["du-lich", "mua-thu"],
+  "quote": "Câu trích dẫn ngắn hoặc kỷ niệm đáng nhớ (tùy chọn).",
   "story": [
-    "First paragraph of your memory story.",
-    "Optional second paragraph with the small details you want to remember."
+    "Đoạn văn đầu tiên kể lại kỷ niệm của ngày hôm đó.",
+    "Đoạn văn thứ hai với những chi tiết nhỏ muốn lưu giữ mãi."
   ],
   "captions": {
-    "photo-1.jpg": "Optional caption mapped by filename"
+    "anh-01.jpg": "Chú thích tùy chọn tương ứng theo tên file ảnh"
   }
 }

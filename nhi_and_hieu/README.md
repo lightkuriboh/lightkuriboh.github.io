@@ -1,44 +1,38 @@
-# Nhi & Hieu — Cinematic Memory Observatory
+# Nhi & Hiếu — Đài Ký Ức Tương Tác
 
-A static, zero-dependency HTML/CSS/JS interactive memory playground ready to serve on **GitHub Pages** (`github.io`) or open directly locally by double-clicking `index.html`.
+Trang web tĩnh HTML/CSS/JS (không cần công cụ build) hiển thị cuốn phim ký ức tương tác, tối ưu sẵn cho **GitHub Pages** (`github.io`) và mở trực tiếp file `index.html` trên máy tính.
 
-## Features
+Ngôn ngữ mặc định là **Tiếng Việt** (`vi-VN`), hỗ trợ tìm kiếm tiếng Việt không dấu (ví dụ gõ `da lat` vẫn tìm ra `Đà Lạt`) và kèm nút chuyển đổi nhanh `VI / EN` tùy chọn.
 
-- **Automatic Reverse-Chronological Organization**: Add memories in any order; the page automatically sorts **newest first at the top, scrolling down to earliest** and groups them into Year Chapters without timezone drift.
-- **100% Configurable Copy & Styling**: Every visible text, title, button label, chapter note, tooltip, theme, mood palette, date locale, and audio setting lives in [`config/site.config.js`](./config/site.config.js).
-- **Three Ways to Visit Your Memories**:
-  1. **Chronological Cinema Timeline**: Dynamic atmospheric mood color washes, scroll-driven reveals, vertical Time Scrubber Rail, 3D specular frame tilt, varied editorial layouts (`cinema-wide`, `editorial-left`, `editorial-right`, `diptych`, and interactive shufflable `polaroid-spread` stacks), and favorite keepsakes.
-  2. **Interactive Drift Table (Playground)**: Drag polaroid memories freely across a constellation desk linked by a live golden chronological thread (`Tidy Arc` / `Scatter Table` / keyboard nudging).
-  3. **Cinema Reel Mode**: Fullscreen Ken-Burns autoplay presentation with poetic captions, adjustable pace, reversible order, and opt-in ambient soundscape.
-- **Cinematic Native `<dialog>` Lightbox**: Multi-photo filmstrip, zoom toggle, story sidebar toggle, swipe and keyboard navigation (`←`/`→`, `Z`, `I`, `Esc`).
+## Tính năng nổi bật
+
+- **Tự động sắp xếp theo thời gian**: Thêm kỷ niệm theo bất kỳ thứ tự nào — trang tự động sắp từ **mới nhất ở trên, cuộn dần về xưa nhất** và gom nhóm thành các Chương Năm mà không bị lệch múi giờ.
+- **Tùy biến 100% văn bản & giao diện**: Mọi chữ hiển thị, tiêu đề, lời dẫn theo năm, bảng màu không khí (`mood`), âm thanh nền và ngôn ngữ đều nằm trong [`config/site.config.js`](./config/site.config.js) (và bản phụ Tiếng Anh tùy chọn tại [`config/lang.en.config.js`](./config/lang.en.config.js)).
+- **Ba cách thăm lại kỷ niệm**:
+  1. **Dòng Thời Gian Điện Ảnh**: Chuyển màu không khí mượt khi cuộn, thanh thời gian dọc bên phải, hiệu ứng nghiêng ánh sáng 3D, bố cục đa dạng (`cinema-wide`, `editorial-left`, `editorial-right`, `diptych`, chồng ảnh `polaroid-spread` lật tay) và lưu mục Yêu thích.
+  2. **Bàn Kỷ Niệm Tương Tác (Playground)**: Kéo thả tự do các tấm Polaroid nối với nhau bằng sợi chỉ thời gian màu vàng (`Xếp Vòng Cung` / `Rải Ảnh Ngẫu Nhiên` / di chuyển bằng phím mũi tên).
+  3. **Chiếu Phim Tự Động (Cinema Reel)**: Trình chiếu toàn màn hình hiệu ứng Ken Burns, đổi tốc độ, đảo chiều Mới → Xưa / Xưa → Mới và bật/tắt nhạc nền dịu nhẹ.
+- **Trình xem ảnh Lightbox chuẩn `<dialog>`**: Phóng to ảnh, dải ảnh thu nhỏ (filmstrip), ẩn/hiện phần ghi chép, vuốt cảm ứng và phím tắt (`←`/`→`, `Z`, `I`, `Esc`).
 
 ---
 
-## Three Convenient Ways to Add Photos & Memories
+## Ba cách cập nhật ảnh & kỷ niệm tiện lợi
 
-### Option 1 — Edit Config Files Directly (Fastest, Zero Tools)
-1. Drop your photos anywhere inside `memories/` (or `assets/`).
-2. Add an entry anywhere in [`config/memories.config.js`](./config/memories.config.js) with `date` (`"YYYY-MM-DD"`, `"YYYY-MM"`, or `"YYYY"`), `title`, `story`, and `photos`.
-3. Customize any static page text, language/locale, mood colors, or chapter descriptions in [`config/site.config.js`](./config/site.config.js).
-4. Commit & push to GitHub Pages!
+### Cách 1 — Sửa trực tiếp file cấu hình (Nhanh nhất)
+1. Đặt ảnh vào thư mục `memories/` (hoặc `assets/`).
+2. Thêm mục mới vào [`config/memories.config.js`](./config/memories.config.js) với `date` (`"YYYY-MM-DD"`, `"YYYY-MM"` hoặc `"YYYY"`), `title`, `story` và `photos`.
+3. Chỉnh bất kỳ văn bản tĩnh, lời dẫn năm hay màu sắc nào trong [`config/site.config.js`](./config/site.config.js) (đặt `meta.enableLanguageToggle: false` nếu muốn ẩn nút `VI / EN`).
+4. Commit & push lên GitHub Pages.
 
-### Option 2 — Visual In-Browser Memory Studio
-1. Click the **Pencil icon** in the top-right header (or open `index.html?studio=1` or press `Shift + E`).
-2. Drag-and-drop local photos, type your date/story, and see it auto-sort and animate live.
-3. Click **Download `memories.config.js`** (or `site.config.js`) in the **Export** tab and replace the file in `config/`.
-4. Tip: Set `studio.showToolbarButton: false` in `config/site.config.js` before sharing publicly to hide the pencil icon while keeping `?studio=1` working for yourself.
+### Cách 2 — Dùng Studio trực quan ngay trên trình duyệt
+1. Nhấn biểu tượng **cây bút** ở góc phải trên cùng (hoặc mở `index.html?studio=1` / nhấn `Shift + E`).
+2. Kéo thả ảnh từ máy tính để xem trước cách trang tự sắp xếp và hiển thị.
+3. Vào tab **Xuất File Cấu Hình** để tải `memories.config.js` / `site.config.js` và lưu vào thư mục `config/`.
 
-### Option 3 — Folder Auto-Sync Script
-1. Duplicate `memories/_template/` into a new dated folder, e.g. `memories/2026-12-25-winter-trip/`.
-2. Drop your photos into that folder and edit `memory.json` (or write a plain `note.md`).
-3. Run:
+### Cách 3 — Tự động quét thư mục bằng script
+1. Nhân bản `memories/_template/` thành thư mục có ngày, ví dụ `memories/2026-12-25-chuyen-di-mua-dong/`.
+2. Thả ảnh vào đó và sửa `memory.json` (hoặc viết `note.md`).
+3. Chạy:
    ```bash
    node scripts/sync-memories.mjs --merge
    ```
-   (Omit `--merge` to build `config/memories.config.js` solely from your `memories/` folders.)
-
----
-
-## Deploying to GitHub Pages
-
-All asset paths are relative (`./...`), so simply commit this folder and push to your `github.io` repository. No build step or bundler is required.

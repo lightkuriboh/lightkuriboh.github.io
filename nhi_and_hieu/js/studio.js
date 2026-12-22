@@ -298,9 +298,12 @@
     async function copyText(content) {
       try {
         await navigator.clipboard.writeText(content);
-        callbacks.onToast(siteConfig.studioUi?.copiedFeedback || "Copied!");
+        callbacks.onToast(siteConfig.studioUi?.copiedFeedback || "Đã sao chép!");
       } catch (_) {
-        callbacks.onToast("Clipboard permission unavailable — use Download instead.");
+        callbacks.onToast(
+          siteConfig.studioUi?.clipboardErrorFeedback ||
+            "Không thể sao chép tự động — hãy dùng nút Tải file."
+        );
       }
     }
 

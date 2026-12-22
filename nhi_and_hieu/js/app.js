@@ -8,17 +8,37 @@
   window.MemoryApp = window.MemoryApp || {};
 
   async function boot() {
-    const { loadAllData, normalizeMemories, computeStats, template } =
+    const { loadAllData, getSiteConfig, normalizeMemories, computeStats, template } =
       window.MemoryApp.ConfigLoader;
 
     const loaded = await loadAllData();
-    let siteConfig = loaded.siteConfig;
+    let currentLang = loaded.siteConfig.meta?.lang || "vi";
+    try {
+      const savedLang = localStorage.getItem("memory_observatory_lang_v1");
+      if (
+        loaded.siteConfig.meta?.enableLanguageToggle &&
+        (savedLang === "vi" || savedLang === "en")
+      ) {
+        currentLang = savedLang;
+      }
+    } catch (_) {}
+
+    let siteConfig = getSiteConfig(currentLang);
     const initialSiteSnapshot = JSON.parse(JSON.stringify(siteConfig));
     const initialRawSnapshot = JSON.parse(JSON.stringify(loaded.rawMemories));
 
     let rawMemories = [...loaded.rawMemories];
-    let allMemories = loaded.memories;
+    let allMemories = normalizeMemories(rawMemories, siteConfig);
     let filteredMemories = [...allMemories];
+
+    function normalizeSearchText(str) {
+      return String(str || "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
 
     const state = {
       view: siteConfig.theme.defaultView === "playground" ? "playground" : "timeline",
@@ -61,6 +81,7 @@
     const btnModeTimeline = document.getElementById("btn-mode-timeline");
     const btnModePlayground = document.getElementById("btn-mode-playground");
     const btnOpenCinema = document.getElementById("btn-open-cinema");
+    const btnToggleLang = document.getElementById("btn-toggle-lang");
     const btnToggleSound = document.getElementById("btn-toggle-sound");
     const btnToggleMotion = document.getElementById("btn-toggle-motion");
     const btnToggleTheme = document.getElementById("btn-toggle-theme");
@@ -168,6 +189,20 @@
       btnToggleTheme.hidden = !cfg.theme.allowModeToggle;
       btnOpenStudio.hidden = !(cfg.studio.enabled && cfg.studio.showToolbarButton);
       btnOpenStudio.setAttribute("aria-label", cfg.controls.studioOpenLabel);
+
+      if (btnToggleLang) {
+        const showLangBtn = Boolean(
+          cfg.meta.enableLanguageToggle && window.MEMORY_SITE_EN_CONFIG
+        );
+        btnToggleLang.hidden = !showLangBtn;
+        btnToggleLang.textContent = currentLang === "en" ? "EN" : "VI";
+        btnToggleLang.setAttribute(
+          "aria-label",
+          currentLang === "en"
+            ? cfg.controls.languageSwitchToViLabel || "Chuyển sang Tiếng Việt"
+            : cfg.controls.languageSwitchToEnLabel || "Switch to English"
+        );
+      }
 
       // Timeline static labels
       document.getElementById("timeline-stage-heading").textContent = cfg.timeline.sectionTitle;
@@ -323,24 +358,24 @@
     }
 
     function computeFilteredMemories() {
-      const q = state.searchQuery.trim().toLowerCase();
+      const q = normalizeSearchText(state.searchQuery.trim());
       return allMemories.filter((mem) => {
         if (state.yearFilter !== "all" && mem.yearKey !== state.yearFilter) return false;
         if (state.tagFilter !== "all" && !mem.tags.includes(state.tagFilter)) return false;
         if (state.favoritesOnly && !state.favorites.has(mem.id)) return false;
         if (q) {
-          const haystack = [
-            mem.title,
-            mem.location,
-            mem.date,
-            mem.displayDate,
-            mem.quote,
-            ...mem.story,
-            ...mem.tags,
-            ...mem.photos.map((p) => p.caption),
-          ]
-            .join(" ")
-            .toLowerCase();
+          const haystack = normalizeSearchText(
+            [
+              mem.title,
+              mem.location,
+              mem.date,
+              mem.displayDate,
+              mem.quote,
+              ...mem.story,
+              ...mem.tags,
+              ...mem.photos.map((p) => p.caption),
+            ].join(" ")
+          );
           if (!haystack.includes(q)) return false;
         }
         return true;
@@ -539,13 +574,13 @@
         return siteConfig;
       },
       onResetSession() {
-        siteConfig = JSON.parse(JSON.stringify(initialSiteSnapshot));
+        siteConfig = getSiteConfig(currentLang);
         rawMemories = JSON.parse(JSON.stringify(initialRawSnapshot));
         allMemories = normalizeMemories(rawMemories, siteConfig);
         hydrateStaticTexts();
         renderHeroStatsAndEchoes();
         applyFiltersAndRender(true);
-        showToast("Restored original configuration.");
+        showToast(siteConfig.studioUi?.resetFeedback || "Đã khôi phục cấu hình ban đầu.");
       },
       onToast: showToast,
     });
@@ -583,6 +618,26 @@
     btnToggleTheme.addEventListener("click", () => {
       applyTheme(state.theme === "dark" ? "light" : "dark");
     });
+
+    if (btnToggleLang) {
+      btnToggleLang.addEventListener("click", () => {
+        currentLang = currentLang === "en" ? "vi" : "en";
+        try {
+          localStorage.setItem("memory_observatory_lang_v1", currentLang);
+        } catch (_) {}
+        siteConfig = getSiteConfig(currentLang);
+        allMemories = normalizeMemories(rawMemories, siteConfig);
+        hydrateStaticTexts();
+        applyTheme(state.theme);
+        renderHeroStatsAndEchoes();
+        lightbox.updateConfig(siteConfig);
+        cinemaReel.updateConfig(siteConfig);
+        playgroundView.updateConfig(siteConfig);
+        studio.updateConfig(siteConfig);
+        applyFiltersAndRender(false);
+        showToast(currentLang === "vi" ? "Tiếng Việt" : "English");
+      });
+    }
 
     btnToggleMotion.addEventListener("click", () => {
       state.motionPaused = !state.motionPaused;
