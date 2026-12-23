@@ -88,7 +88,9 @@
         total: photos.length,
       });
 
-      dateEl.textContent = `${memory.archivalDate} · ${memory.displayDate}`;
+      dateEl.textContent = memory.displayDateOverride
+        ? memory.displayDate
+        : `${memory.archivalDate} · ${memory.displayDate}`;
       dateEl.setAttribute("datetime", memory.parsedDate.iso || memory.date);
       moodEl.textContent = memory.moodMeta?.label || memory.mood;
       moodEl.style.setProperty("--card-accent", memory.moodMeta?.accent || "var(--mood-accent)");

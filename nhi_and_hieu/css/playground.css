@@ -247,6 +247,22 @@
   z-index: 0;
 }
 
+.cinema-slide-bg {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  filter: blur(32px) brightness(0.42) saturate(1.15);
+  opacity: 0;
+  transition: opacity 1.15s ease;
+  pointer-events: none;
+}
+
+.cinema-slide-bg.is-active {
+  opacity: 1;
+}
+
 .cinema-slide-img {
   position: absolute;
   inset: 0;
@@ -256,6 +272,12 @@
   opacity: 0;
   transform: scale(1.06);
   transition: opacity 1.15s ease;
+}
+
+.cinema-slide-img.is-portrait {
+  object-fit: contain;
+  padding: 76px 24px 210px;
+  filter: drop-shadow(0 24px 56px rgba(0, 0, 0, 0.72));
 }
 
 .cinema-slide-img.is-active {
@@ -272,9 +294,86 @@
     }
   }
 
+  @keyframes ken-burns-portrait {
+    from {
+      transform: scale(0.99);
+    }
+    to {
+      transform: scale(1.045);
+    }
+  }
+
   .cinema-slide-img.is-active.is-playing {
     animation: ken-burns-drift 10s linear forwards;
   }
+
+  .cinema-slide-img.is-portrait.is-active.is-playing {
+    animation: ken-burns-portrait 10s linear forwards;
+  }
+}
+
+.cinema-letter-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 84px clamp(20px, 5vw, 48px) 120px;
+  overflow-y: auto;
+}
+
+.cinema-letter-card {
+  width: min(100%, 660px);
+  padding: clamp(26px, 4vw, 44px);
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(244, 205, 125, 0.36);
+  background: rgba(12, 18, 16, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.65);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cinema-letter-card__eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f4cd7d;
+}
+
+.cinema-letter-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3.2vw, 2.45rem);
+  font-weight: 500;
+  color: #fff9f0;
+}
+
+.cinema-letter-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left;
+  font-size: clamp(0.92rem, 1.35vw, 1.02rem);
+  line-height: 1.72;
+  color: rgba(246, 240, 232, 0.9);
+}
+
+.cinema-letter-card__body p {
+  margin: 0;
+}
+
+.cinema-letter-card__sig {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.4rem;
+  color: #ef6c7c;
 }
 
 .cinema-vignette {

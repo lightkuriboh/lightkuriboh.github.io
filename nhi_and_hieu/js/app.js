@@ -76,6 +76,8 @@
 
     // DOM references
     const headerEl = document.getElementById("site-header");
+    const mainEl = document.getElementById("top");
+    const footerEl = document.getElementById("site-footer");
     const heroEchoesEl = document.getElementById("hero-echoes");
     const heroStatsEl = document.getElementById("hero-stats");
     const searchInput = document.getElementById("memory-search-input");
@@ -410,7 +412,7 @@
     }
 
     function renderHeroStatsAndEchoes() {
-      const stats = computeStats(allMemories);
+      const stats = computeStats(allMemories, siteConfig);
       const labels = siteConfig.hero.stats;
       const entries = [
         [labels.memoriesLabel, stats.totalMemories],
@@ -440,7 +442,17 @@
         { top: "56%", right: "4.5%", rot: "-6deg", dur: "7.2s", delay: "-3.1s" },
       ];
 
-      const echoCandidates = allMemories.filter((m) => m.photos.length > 0).slice(0, echoSlots.length);
+      // Pick 4 iconic highlight echoes spread across the story arc
+      const candidatesWithPhotos = allMemories.filter((m) => m.photos.length > 0);
+      const preferredIds = ["first-date", "japan", "shopping", "om-em-va-ngu-tren-dui"];
+      const preferredEchoes = preferredIds
+        .map((id) => candidatesWithPhotos.find((m) => m.id === id))
+        .filter(Boolean);
+      const echoCandidates =
+        preferredEchoes.length >= echoSlots.length
+          ? preferredEchoes.slice(0, echoSlots.length)
+          : candidatesWithPhotos.slice(0, echoSlots.length);
+
       echoCandidates.forEach((mem, idx) => {
         const slot = echoSlots[idx];
         const btn = document.createElement("button");
@@ -462,6 +474,7 @@
         img.alt = "";
         img.loading = "eager";
         img.decoding = "async";
+        img.style.objectPosition = mem.photos[0].focalPoint || "50% 40%";
 
         const yearLabel = document.createElement("span");
         yearLabel.className = "hero-echo__year";
@@ -490,8 +503,11 @@
     }
 
     function renderFilterChips() {
-      // Years (in timeline order: newest -> earliest)
-      const years = [...new Set(allMemories.map((m) => m.yearKey))];
+      // Chapters (or Years when groupBy !== "chapter")
+      const useChapters = siteConfig.data?.groupBy === "chapter";
+      const groupKeys = [
+        ...new Set(allMemories.map((m) => (useChapters ? m.chapterKey : m.yearKey))),
+      ];
       yearStripEl.replaceChildren();
 
       const addChip = (container, label, isActive, onClick) => {
@@ -508,9 +524,13 @@
         state.yearFilter = "all";
         applyFiltersAndRender(true);
       });
-      years.forEach((yr) => {
-        addChip(yearStripEl, yr, state.yearFilter === yr, () => {
-          state.yearFilter = state.yearFilter === yr ? "all" : yr;
+      groupKeys.forEach((key) => {
+        const label =
+          (useChapters && siteConfig.chapters?.items?.[key]?.shortLabel) ||
+          (useChapters && siteConfig.chapters?.items?.[key]?.title) ||
+          key;
+        addChip(yearStripEl, label, state.yearFilter === key, () => {
+          state.yearFilter = state.yearFilter === key ? "all" : key;
           applyFiltersAndRender(true);
         });
       });
@@ -544,8 +564,10 @@
 
     function computeFilteredMemories() {
       const q = normalizeSearchText(state.searchQuery.trim());
+      const useChapters = siteConfig.data?.groupBy === "chapter";
       return allMemories.filter((mem) => {
-        if (state.yearFilter !== "all" && mem.yearKey !== state.yearFilter) return false;
+        const groupKey = useChapters ? mem.chapterKey : mem.yearKey;
+        if (state.yearFilter !== "all" && groupKey !== state.yearFilter) return false;
         if (state.tagFilter !== "all" && !mem.tags.includes(state.tagFilter)) return false;
         if (state.favoritesOnly && !state.favorites.has(mem.id)) return false;
         if (q) {
@@ -746,8 +768,10 @@
       getExportableMemories() {
         return allMemories.map((m) => ({
           id: m.id,
+          ...(m.chapter ? { chapter: m.chapter } : {}),
           date: m.date,
           ...(m.time ? { time: m.time } : {}),
+          ...(m.displayDateOverride ? { displayDateOverride: m.displayDateOverride } : {}),
           title: m.title,
           ...(m.location ? { location: m.location } : {}),
           mood: m.mood,
@@ -758,6 +782,7 @@
           story: m.story,
           photos: m.photos.map((p) => ({
             src: p.exportSrc || p.src,
+            ...(p.orientation ? { orientation: p.orientation } : {}),
             ...(p.caption ? { caption: p.caption } : {}),
             alt: p.alt,
             focalPoint: p.focalPoint || "50% 50%",
@@ -811,6 +836,13 @@
       });
     });
 
+    const btnOriginCinema = document.getElementById("btn-origin-cinema");
+    if (btnOriginCinema) {
+      btnOriginCinema.addEventListener("click", () => {
+        cinemaReel.open(filteredMemories.length ? filteredMemories : allMemories);
+      });
+    }
+
     btnToggleTheme.addEventListener("click", () => {
       applyTheme(state.theme === "dark" ? "light" : "dark");
     });
@@ -836,24 +868,50 @@
       window.addEventListener("resize", positionTonePopover, { passive: true });
     }
 
-    if (btnToggleLang) {
-      btnToggleLang.addEventListener("click", () => {
-        currentLang = currentLang === "en" ? "vi" : "en";
-        try {
-          localStorage.setItem("memory_observatory_lang_v1", currentLang);
-        } catch (_) {}
-        siteConfig = getSiteConfig(currentLang);
-        allMemories = normalizeMemories(rawMemories, siteConfig);
-        hydrateStaticTexts();
-        applyTheme(state.theme);
+    let memorypadRendered = false;
+
+    function toggleLanguage() {
+      currentLang = currentLang === "en" ? "vi" : "en";
+      try {
+        localStorage.setItem("memory_observatory_lang_v1", currentLang);
+      } catch (_) {}
+      siteConfig = getSiteConfig(currentLang);
+      allMemories = normalizeMemories(rawMemories, siteConfig);
+      hydrateStaticTexts();
+      applyTheme(state.theme);
+      if (unlockGate) {
+        unlockGate.updateConfig(siteConfig);
+        unlockGate.syncLangLabel(currentLang);
+      }
+      if (memorypadRendered) {
         renderHeroStatsAndEchoes();
         lightbox.updateConfig(siteConfig);
         cinemaReel.updateConfig(siteConfig);
         playgroundView.updateConfig(siteConfig);
         studio.updateConfig(siteConfig);
         applyFiltersAndRender(false);
-        showToast(currentLang === "vi" ? "Tiếng Việt" : "English");
-      });
+      }
+      showToast(currentLang === "vi" ? "Tiếng Việt" : "English");
+    }
+
+    async function toggleAudio() {
+      const playing = await audioEngine.toggle();
+      btnToggleSound.classList.toggle("is-playing", playing);
+      btnToggleSound.classList.toggle("is-active", playing);
+      btnToggleSound.setAttribute(
+        "aria-label",
+        playing ? siteConfig.controls.soundOffLabel : siteConfig.controls.soundOnLabel
+      );
+      if (unlockGate) unlockGate.syncAudioState(playing);
+      showToast(
+        playing
+          ? `♪ ${siteConfig.audio.trackTitle}`
+          : siteConfig.controls.soundOffLabel
+      );
+    }
+
+    if (btnToggleLang) {
+      btnToggleLang.addEventListener("click", toggleLanguage);
     }
 
     btnToggleMotion.addEventListener("click", () => {
@@ -875,20 +933,7 @@
       );
     });
 
-    btnToggleSound.addEventListener("click", async () => {
-      const playing = await audioEngine.toggle();
-      btnToggleSound.classList.toggle("is-playing", playing);
-      btnToggleSound.classList.toggle("is-active", playing);
-      btnToggleSound.setAttribute(
-        "aria-label",
-        playing ? siteConfig.controls.soundOffLabel : siteConfig.controls.soundOnLabel
-      );
-      showToast(
-        playing
-          ? `♪ ${siteConfig.audio.trackTitle}`
-          : siteConfig.controls.soundOffLabel
-      );
-    });
+    btnToggleSound.addEventListener("click", toggleAudio);
 
     btnOpenStudio.addEventListener("click", () => studio.open());
 
@@ -965,8 +1010,9 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
-    // Global Keyboard Shortcuts (ignored inside inputs or open dialogs)
+    // Global Keyboard Shortcuts (ignored when locked, inside inputs, or open dialogs)
     document.addEventListener("keydown", (e) => {
+      if (!memorypadRendered) return;
       if (document.querySelector("dialog[open]")) return;
       const tag = document.activeElement?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
@@ -987,24 +1033,73 @@
       }
     });
 
-    // Initial Hydrate & Render
+    function revealMemorypad(isPreview = false) {
+      if (memorypadRendered) return;
+      memorypadRendered = true;
+      headerEl.hidden = false;
+      mainEl.hidden = false;
+      footerEl.hidden = false;
+
+      renderHeroStatsAndEchoes();
+      applyFiltersAndRender(false);
+      switchView(state.view, false);
+      onScroll();
+
+      if (isPreview && siteConfig.unlock?.previewToast) {
+        showToast(siteConfig.unlock.previewToast);
+      }
+
+      // Optional `?studio=1` URL trigger
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (
+          siteConfig.studio.enabled &&
+          siteConfig.studio.allowUrlTrigger &&
+          (params.get("studio") === "1" || params.get("edit") === "1")
+        ) {
+          studio.open();
+        }
+      } catch (_) {}
+    }
+
+    // Initial Theme & Christmas Eve Timed Unlock Gate
     hydrateStaticTexts();
     applyTheme(state.theme);
-    renderHeroStatsAndEchoes();
-    applyFiltersAndRender(false);
-    switchView(state.view, false);
 
-    // Optional `?studio=1` URL trigger
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (
-        siteConfig.studio.enabled &&
-        siteConfig.studio.allowUrlTrigger &&
-        (params.get("studio") === "1" || params.get("edit") === "1")
-      ) {
-        studio.open();
-      }
-    } catch (_) {}
+    const unlockGate = window.MemoryApp.createUnlockGate
+      ? window.MemoryApp.createUnlockGate(siteConfig, {
+          onToggleSound: toggleAudio,
+          onToggleLang: toggleLanguage,
+          onCelebrateBurst() {
+            if (!snowEngine) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const spots = [
+              [w * 0.5, h * 0.36],
+              [w * 0.28, h * 0.44],
+              [w * 0.72, h * 0.44],
+              [w * 0.38, h * 0.28],
+              [w * 0.62, h * 0.28],
+            ];
+            spots.forEach(([x, y], i) => {
+              window.setTimeout(() => snowEngine.popAt(x, y), i * 160);
+            });
+          },
+          onUnlock() {
+            revealMemorypad(false);
+            window.scrollTo({ top: 0, behavior: "auto" });
+          },
+        })
+      : null;
+
+    if (unlockGate) {
+      unlockGate.syncLangLabel(currentLang);
+      unlockGate.syncAudioState(audioEngine.isPlaying());
+    }
+
+    if (!unlockGate || !unlockGate.isLocked()) {
+      revealMemorypad(Boolean(unlockGate?.isPreviewMode?.()));
+    }
   }
 
   if (document.readyState === "loading") {

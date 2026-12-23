@@ -75,12 +75,23 @@
         },
       },
       audio: { enabled: true, src: "", trackTitle: "Ambient", volume: 0.35 },
+      unlock: {
+        enabled: false,
+        date: "2026-12-24",
+        time: "23:00:00",
+        timeZone: "Asia/Taipei",
+        timeZoneLabel: "GMT+8",
+        previewParam: "preview",
+      },
       data: {
         externalMemoriesJson: "",
         sortDirection: "desc",
+        groupBy: "year",
+        anniversaryStartDate: "",
         enableFavoritesStorage: true,
         favoritesStorageKey: "memory_observatory_favorites_v1",
       },
+      endingLetter: null,
       studio: { enabled: true, showToolbarButton: true, allowUrlTrigger: true },
       brand: { monogram: "M", name: "Memories", tagline: "Archive" },
       hero: {
@@ -105,6 +116,7 @@
         directionBadge: "Newest → Earliest",
         memoryCountSingular: "{count} memory",
         memoryCountPlural: "{count} memories",
+        items: {},
         years: {},
       },
       timeline: {
@@ -239,6 +251,7 @@
               caption: "",
               alt: `${item.title || "Memory"} — photo ${pIdx + 1}`,
               focalPoint: "50% 50%",
+              orientation: "landscape",
             };
           }
           return {
@@ -247,6 +260,7 @@
             caption: p.caption || "",
             alt: p.alt || p.caption || `${item.title || "Memory"} — photo ${pIdx + 1}`,
             focalPoint: p.focalPoint || "50% 50%",
+            orientation: p.orientation || "landscape",
           };
         })
         .filter((p) => p.src);
@@ -255,16 +269,29 @@
       const tags = Array.isArray(item.tags)
         ? item.tags.map((t) => String(t).trim()).filter(Boolean)
         : [];
+      const yearKey = parsedDate.year ? String(parsedDate.year) : "Timeless";
+      const isCurated =
+        siteConfig.data.sortDirection === "curated" || siteConfig.data.sortDirection === "manual";
+      const chapterKey =
+        siteConfig.data.groupBy === "chapter" && item.chapter ? String(item.chapter) : yearKey;
+      const displayDate = item.displayDateOverride
+        ? String(item.displayDateOverride)
+        : DateUtils.formatDisplayDate(parsedDate, siteConfig.meta.locale, siteConfig.dates);
 
       return {
         id,
+        chapter: item.chapter || "",
+        chapterKey,
         date: item.date || "",
         time: item.time || "",
         parsedDate,
-        yearKey: parsedDate.year ? String(parsedDate.year) : "Timeless",
-        displayDate: DateUtils.formatDisplayDate(parsedDate, siteConfig.meta.locale, siteConfig.dates),
+        yearKey,
+        displayDate,
+        displayDateOverride: item.displayDateOverride || "",
         archivalDate: DateUtils.formatArchivalStamp(parsedDate),
-        relativeDate: DateUtils.formatRelativeDistance(parsedDate, siteConfig.dates),
+        relativeDate: isCurated
+          ? ""
+          : DateUtils.formatRelativeDistance(parsedDate, siteConfig.dates),
         title: item.title || "Untitled Memory",
         location: item.location || "",
         mood: moodKey,
@@ -284,13 +311,18 @@
       };
     });
 
-    const dir = siteConfig.data.sortDirection === "asc" ? 1 : -1;
-    normalized.sort((a, b) => {
-      if (a.parsedDate.sortKey !== b.parsedDate.sortKey) {
-        return (a.parsedDate.sortKey - b.parsedDate.sortKey) * dir;
-      }
-      return a._originalOrder - b._originalOrder;
-    });
+    if (
+      siteConfig.data.sortDirection !== "curated" &&
+      siteConfig.data.sortDirection !== "manual"
+    ) {
+      const dir = siteConfig.data.sortDirection === "asc" ? 1 : -1;
+      normalized.sort((a, b) => {
+        if (a.parsedDate.sortKey !== b.parsedDate.sortKey) {
+          return (a.parsedDate.sortKey - b.parsedDate.sortKey) * dir;
+        }
+        return a._originalOrder - b._originalOrder;
+      });
+    }
 
     return normalized;
   }
@@ -320,25 +352,46 @@
     };
   }
 
-  function computeStats(memories) {
+  function computeStats(memories, siteConfig) {
     const DateUtils = window.MemoryApp.DateUtils;
     const totalMemories = memories.length;
     const totalPhotos = memories.reduce((sum, m) => sum + m.photos.length, 0);
-    const years = new Set(memories.filter((m) => m.parsedDate.year > 0).map((m) => m.parsedDate.year));
+    const useChapters = siteConfig?.data?.groupBy === "chapter";
+    const groups = new Set(
+      useChapters
+        ? memories.map((m) => m.chapterKey).filter(Boolean)
+        : memories.filter((m) => m.parsedDate.year > 0).map((m) => m.parsedDate.year)
+    );
 
     let daysSpanned = 0;
-    const dated = memories.filter((m) => m.parsedDate.year > 0);
-    if (dated.length >= 2) {
-      const sortedAsc = [...dated].sort((a, b) => a.parsedDate.sortKey - b.parsedDate.sortKey);
-      daysSpanned = Math.max(1, Math.abs(DateUtils.daysBetween(sortedAsc[0].parsedDate, sortedAsc[sortedAsc.length - 1].parsedDate)));
-    } else if (dated.length === 1) {
-      daysSpanned = 1;
+    const startRaw = siteConfig?.data?.anniversaryStartDate;
+    if (startRaw) {
+      const startParsed = DateUtils.parseCalendarDate(startRaw);
+      const now = new Date();
+      const todayParsed = DateUtils.parseCalendarDate(
+        `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+      );
+      if (startParsed.year > 0) {
+        daysSpanned = Math.max(1, Math.abs(DateUtils.daysBetween(startParsed, todayParsed)));
+      }
+    }
+    if (!daysSpanned) {
+      const dated = memories.filter((m) => m.parsedDate.year > 0);
+      if (dated.length >= 2) {
+        const sortedAsc = [...dated].sort((a, b) => a.parsedDate.sortKey - b.parsedDate.sortKey);
+        daysSpanned = Math.max(
+          1,
+          Math.abs(DateUtils.daysBetween(sortedAsc[0].parsedDate, sortedAsc[sortedAsc.length - 1].parsedDate))
+        );
+      } else if (dated.length === 1) {
+        daysSpanned = 1;
+      }
     }
 
     return {
       totalMemories,
       totalPhotos,
-      totalYears: years.size,
+      totalYears: groups.size,
       daysSpanned,
     };
   }

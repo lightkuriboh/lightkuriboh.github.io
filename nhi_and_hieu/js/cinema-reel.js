@@ -9,8 +9,16 @@
   function createCinemaReel(siteConfig, callbacks) {
     const { template, enhanceDialog, closeDialogAnimated } = window.MemoryApp.ConfigLoader;
     const dialog = document.getElementById("cinema-dialog");
+    const bgA = document.getElementById("cinema-bg-a");
+    const bgB = document.getElementById("cinema-bg-b");
     const imgA = document.getElementById("cinema-img-a");
     const imgB = document.getElementById("cinema-img-b");
+    const letterOverlay = document.getElementById("cinema-letter-overlay");
+    const letterEyebrow = document.getElementById("cinema-letter-eyebrow");
+    const letterTitle = document.getElementById("cinema-letter-title");
+    const letterBody = document.getElementById("cinema-letter-body");
+    const letterSig = document.getElementById("cinema-letter-sig");
+    const captionCard = dialog.querySelector(".cinema-caption-card");
     const eyebrowEl = document.getElementById("cinema-eyebrow");
     const counterEl = document.getElementById("cinema-counter");
     const dateEl = document.getElementById("cinema-slide-date");
@@ -50,7 +58,24 @@
       for (const mem of ordered) {
         const photos = mem.photos.length ? mem.photos : [{ src: "", alt: mem.title, caption: "" }];
         photos.forEach((photo, idx) => {
-          slides.push({ memory: mem, photo, photoIdx: idx });
+          slides.push({ memory: mem, photo, photoIdx: idx, isLetter: false });
+        });
+      }
+      if (siteConfig.endingLetter?.paragraphs?.length) {
+        const coverPhoto =
+          ordered[ordered.length - 1]?.photos?.[0] || ordered[0]?.photos?.[0] || { src: "", alt: "" };
+        slides.push({
+          isLetter: true,
+          letter: siteConfig.endingLetter,
+          photo: coverPhoto,
+          memory: {
+            mood: "ember",
+            title: siteConfig.endingLetter.title || "",
+            date: "",
+            parsedDate: { iso: "" },
+            archivalDate: "",
+            displayDate: "",
+          },
         });
       }
     }
@@ -116,33 +141,66 @@
       const slide = slides[currentIndex];
       const nextImg = activeBuffer === 0 ? imgB : imgA;
       const prevImg = activeBuffer === 0 ? imgA : imgB;
+      const nextBg = activeBuffer === 0 ? bgB : bgA;
+      const prevBg = activeBuffer === 0 ? bgA : bgB;
       activeBuffer = activeBuffer === 0 ? 1 : 0;
 
-      nextImg.src = slide.photo.src;
-      nextImg.alt = slide.photo.alt;
-      nextImg.style.objectPosition = slide.photo.focalPoint || "50% 50%";
+      const isPortrait = slide.photo?.orientation === "portrait";
 
-      // Restart Ken Burns cleanly
-      nextImg.classList.remove("is-playing");
-      void nextImg.offsetWidth;
-      nextImg.classList.add("is-active");
-      if (isPlaying) nextImg.classList.add("is-playing");
-      prevImg.classList.remove("is-active", "is-playing");
+      if (nextBg && prevBg) {
+        nextBg.src = slide.photo?.src || "";
+        nextBg.classList.add("is-active");
+        prevBg.classList.remove("is-active");
+      }
+
+      if (slide.isLetter && letterOverlay) {
+        nextImg.classList.remove("is-active", "is-playing", "is-portrait");
+        prevImg.classList.remove("is-active", "is-playing");
+        if (captionCard) captionCard.hidden = true;
+        letterOverlay.hidden = false;
+        letterEyebrow.textContent = slide.letter.eyebrow || "";
+        letterTitle.textContent = slide.letter.title || "";
+        letterBody.replaceChildren();
+        for (const para of slide.letter.paragraphs || []) {
+          const p = document.createElement("p");
+          p.textContent = para;
+          letterBody.appendChild(p);
+        }
+        letterSig.textContent = `${slide.letter.signature || ""}  ${slide.letter.postscript || ""}`.trim();
+      } else {
+        if (letterOverlay) letterOverlay.hidden = true;
+        if (captionCard) captionCard.hidden = false;
+
+        nextImg.src = slide.photo.src;
+        nextImg.alt = slide.photo.alt;
+        nextImg.style.objectPosition = slide.photo.focalPoint || "50% 50%";
+        nextImg.classList.toggle("is-portrait", isPortrait);
+
+        // Restart Ken Burns cleanly
+        nextImg.classList.remove("is-playing");
+        void nextImg.offsetWidth;
+        nextImg.classList.add("is-active");
+        if (isPlaying) nextImg.classList.add("is-playing");
+        prevImg.classList.remove("is-active", "is-playing");
+
+        dateEl.textContent = slide.memory.displayDateOverride
+          ? slide.memory.displayDate
+          : `${slide.memory.archivalDate} · ${slide.memory.displayDate}`;
+        dateEl.setAttribute("datetime", slide.memory.parsedDate.iso || slide.memory.date);
+        locEl.textContent = slide.memory.location || "";
+        locEl.hidden = !slide.memory.location;
+        titleEl.textContent = slide.memory.title;
+        quoteEl.textContent = slide.memory.quote
+          ? `“${slide.memory.quote}”`
+          : slide.memory.story[0] || "";
+        photoCaptionEl.textContent = slide.photo.caption || "";
+        photoCaptionEl.hidden = !slide.photo.caption;
+      }
 
       counterEl.textContent = template(siteConfig.cinemaReel.slideCounter, {
         current: currentIndex + 1,
         total: slides.length,
       });
-      dateEl.textContent = `${slide.memory.archivalDate} · ${slide.memory.displayDate}`;
-      dateEl.setAttribute("datetime", slide.memory.parsedDate.iso || slide.memory.date);
-      locEl.textContent = slide.memory.location || "";
-      locEl.hidden = !slide.memory.location;
-      titleEl.textContent = slide.memory.title;
-      quoteEl.textContent = slide.memory.quote
-        ? `“${slide.memory.quote}”`
-        : slide.memory.story[0] || "";
-      photoCaptionEl.textContent = slide.photo.caption || "";
-      photoCaptionEl.hidden = !slide.photo.caption;
 
       if (callbacks?.onMoodChange) {
         callbacks.onMoodChange(slide.memory.mood);

@@ -66,9 +66,10 @@
       });
     }
 
-    function buildPhotoFrame(memory, photo, photoIdx, extraClass) {
+    function buildPhotoFrame(memory, photo, photoIdx, extraClass, isLcpCandidate = false) {
       const figure = document.createElement("figure");
-      figure.className = `photo-frame${extraClass ? ` ${extraClass}` : ""}`;
+      const portraitCls = photo.orientation === "portrait" ? " photo-frame--portrait" : "";
+      figure.className = `photo-frame${extraClass ? ` ${extraClass}` : ""}${portraitCls}`;
 
       const trigger = document.createElement("button");
       trigger.type = "button";
@@ -83,7 +84,11 @@
       img.className = "photo-frame__img";
       img.src = photo.src;
       img.alt = photo.alt;
-      img.loading = "lazy";
+      if (isLcpCandidate) {
+        img.fetchPriority = "high";
+      } else {
+        img.loading = "lazy";
+      }
       img.decoding = "async";
       img.style.objectPosition = photo.focalPoint || "50% 50%";
 
@@ -114,11 +119,15 @@
     }
 
     function buildPolaroidDeck(memory) {
+      const portraitCount = memory.photos.filter((p) => p.orientation === "portrait").length;
+      const isPortraitDeck = portraitCount >= Math.ceil(memory.photos.length / 2);
+
       const deck = document.createElement("div");
-      deck.className = "polaroid-deck";
+      deck.className = `polaroid-deck${isPortraitDeck ? " polaroid-deck--portrait" : ""}`;
 
       let frontIdx = 0;
       const cards = [];
+      const dotButtons = [];
 
       function updateDeckPositions() {
         const total = cards.length;
@@ -127,6 +136,11 @@
           card.dataset.stackPos = String(stackPos);
           card.setAttribute("aria-hidden", stackPos === 0 ? "false" : "true");
           card.tabIndex = stackPos === 0 ? 0 : -1;
+        });
+        dotButtons.forEach((dot, i) => {
+          const active = i === frontIdx;
+          dot.classList.toggle("is-active", active);
+          dot.setAttribute("aria-current", active ? "true" : "false");
         });
         counterEl.textContent = `${frontIdx + 1} / ${total}`;
       }
@@ -146,7 +160,7 @@
         );
 
         const imgWrap = document.createElement("div");
-        imgWrap.className = "polaroid-deck__img-wrap";
+        imgWrap.className = `polaroid-deck__img-wrap${photo.orientation === "portrait" ? " is-portrait" : " is-landscape"}`;
 
         const img = document.createElement("img");
         img.src = photo.src;
@@ -195,6 +209,29 @@
         deck.appendChild(card);
       });
 
+      const controlsWrap = document.createElement("div");
+      controlsWrap.className = "polaroid-deck__footer";
+
+      if (memory.photos.length > 2) {
+        const dots = document.createElement("div");
+        dots.className = "polaroid-deck__dots";
+        dots.setAttribute("role", "group");
+        dots.setAttribute("aria-label", memory.title);
+        memory.photos.forEach((p, idx) => {
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "polaroid-deck__dot";
+          dot.setAttribute("aria-label", `${idx + 1} / ${memory.photos.length}`);
+          dot.addEventListener("click", () => {
+            frontIdx = idx;
+            updateDeckPositions();
+          });
+          dotButtons.push(dot);
+          dots.appendChild(dot);
+        });
+        controlsWrap.appendChild(dots);
+      }
+
       const controls = document.createElement("div");
       controls.className = "polaroid-deck__controls";
 
@@ -221,7 +258,8 @@
       openBtn.addEventListener("click", () => callbacks.onOpenLightbox(memory.id, frontIdx));
 
       controls.append(prevBtn, counterEl, nextBtn, openBtn);
-      deck.appendChild(controls);
+      controlsWrap.appendChild(controls);
+      deck.appendChild(controlsWrap);
 
       updateDeckPositions();
       return deck;
@@ -238,7 +276,9 @@
       const timeEl = document.createElement("time");
       timeEl.className = "archival-date";
       timeEl.setAttribute("datetime", memory.parsedDate.iso || memory.date);
-      timeEl.textContent = `${memory.archivalDate} · ${memory.displayDate}`;
+      timeEl.textContent = memory.displayDateOverride
+        ? memory.displayDate
+        : `${memory.archivalDate} · ${memory.displayDate}`;
       metaTop.appendChild(timeEl);
 
       if (memory.relativeDate) {
@@ -363,14 +403,17 @@
       if (layout === "polaroid-spread" && memory.photos.length >= 2) {
         mediaWrap.appendChild(buildPolaroidDeck(memory));
       } else if (layout === "diptych" && memory.photos.length >= 2) {
+        const bothLandscape =
+          memory.photos[0].orientation !== "portrait" &&
+          memory.photos[1].orientation !== "portrait";
         const diptych = document.createElement("div");
-        diptych.className = "diptych-grid";
-        diptych.appendChild(buildPhotoFrame(memory, memory.photos[0], 0));
+        diptych.className = `diptych-grid${bothLandscape ? " diptych-grid--both-landscape" : ""}`;
+        diptych.appendChild(buildPhotoFrame(memory, memory.photos[0], 0, "", idx === 0));
         diptych.appendChild(buildPhotoFrame(memory, memory.photos[1], 1));
         mediaWrap.appendChild(diptych);
       } else if (memory.photos.length > 0) {
         mediaWrap.appendChild(
-          buildPhotoFrame(memory, memory.photos[0], 0, "memory-media-single")
+          buildPhotoFrame(memory, memory.photos[0], 0, "memory-media-single", idx === 0)
         );
       }
 
@@ -417,6 +460,11 @@
       );
 
       articles.forEach((a) => activeObserver.observe(a));
+      if (originEl && siteConfig.endingLetter?.paragraphs?.length) {
+        originEl.dataset.memoryId = "__ending-letter__";
+        originEl.dataset.mood = "ember";
+        activeObserver.observe(originEl);
+      }
 
       // 2. Show/hide floating Time Scrubber Rail only while timeline stream is in view
       railVisibilityObserver = new IntersectionObserver(
@@ -492,7 +540,88 @@
         railNodesEl.appendChild(li);
         railButtons.push(btn);
       });
+
+      if (siteConfig.endingLetter?.paragraphs?.length) {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "rail-node__btn is-milestone";
+        btn.dataset.memoryId = "__ending-letter__";
+        btn.setAttribute("aria-label", siteConfig.endingLetter.title || "Lời kết");
+
+        const dot = document.createElement("span");
+        dot.className = "rail-node__dot";
+        dot.setAttribute("aria-hidden", "true");
+
+        const tip = document.createElement("span");
+        tip.className = "rail-node__tooltip";
+        tip.setAttribute("aria-hidden", "true");
+        tip.textContent = `♥ ${siteConfig.endingLetter.title || "Lời kết"}`;
+
+        btn.append(dot, tip);
+        btn.addEventListener("click", () => {
+          originEl?.scrollIntoView({
+            behavior: reducedMotionQuery.matches ? "auto" : "smooth",
+            block: "center",
+          });
+        });
+
+        li.appendChild(btn);
+        railNodesEl.appendChild(li);
+        railButtons.push(btn);
+      }
+
       if (memories[0]) highlightRailNode(memories[0].id);
+    }
+
+    function renderEndingLetter() {
+      const letter = siteConfig.endingLetter;
+      const eyebrowEl = document.getElementById("origin-eyebrow");
+      const titleEl = document.getElementById("origin-title");
+      const bodyEl = document.getElementById("origin-letter-body");
+      const sigEl = document.getElementById("origin-signature");
+      const psEl = document.getElementById("origin-postscript");
+      const subEl = document.getElementById("origin-subtitle");
+      const cinemaLblEl = document.getElementById("btn-origin-cinema-label");
+
+      if (letter && Array.isArray(letter.paragraphs) && letter.paragraphs.length) {
+        if (eyebrowEl) {
+          eyebrowEl.textContent = letter.eyebrow || "";
+          eyebrowEl.hidden = !letter.eyebrow;
+        }
+        if (titleEl) titleEl.textContent = letter.title || siteConfig.timeline.beginningMarkerTitle;
+        if (bodyEl) {
+          bodyEl.replaceChildren();
+          for (const para of letter.paragraphs) {
+            const p = document.createElement("p");
+            p.textContent = para;
+            bodyEl.appendChild(p);
+          }
+          bodyEl.hidden = false;
+        }
+        if (sigEl) {
+          sigEl.textContent = letter.signature || "";
+          sigEl.hidden = !letter.signature;
+        }
+        if (psEl) {
+          psEl.textContent = letter.postscript || "";
+          psEl.hidden = !letter.postscript;
+        }
+        if (subEl) subEl.hidden = true;
+        if (cinemaLblEl && letter.replayCinemaAction) {
+          cinemaLblEl.textContent = letter.replayCinemaAction;
+        }
+      } else {
+        if (eyebrowEl) eyebrowEl.hidden = true;
+        if (bodyEl) bodyEl.hidden = true;
+        if (sigEl) sigEl.hidden = true;
+        if (psEl) psEl.hidden = true;
+        if (titleEl) titleEl.textContent = siteConfig.timeline.beginningMarkerTitle;
+        if (subEl) {
+          subEl.textContent = siteConfig.timeline.beginningMarkerSubtitle;
+          subEl.hidden = false;
+        }
+      }
     }
 
     function render(memories, favoritesSet, updatedConfig) {
@@ -508,17 +637,20 @@
       }
 
       originEl.hidden = false;
+      renderEndingLetter();
 
-      // Group strictly in sorted order by yearKey (Newest Year -> Earliest Year)
+      // Group strictly in curated chapter order (or year order when groupBy === "year")
+      const useChapters = siteConfig.data?.groupBy === "chapter";
       const groups = [];
       const groupMap = new Map();
       for (const mem of memories) {
-        if (!groupMap.has(mem.yearKey)) {
-          const g = { yearKey: mem.yearKey, items: [] };
-          groupMap.set(mem.yearKey, g);
+        const key = useChapters ? mem.chapterKey : mem.yearKey;
+        if (!groupMap.has(key)) {
+          const g = { key, items: [] };
+          groupMap.set(key, g);
           groups.push(g);
         }
-        groupMap.get(mem.yearKey).items.push(mem);
+        groupMap.get(key).items.push(mem);
       }
 
       const articles = [];
@@ -527,31 +659,34 @@
       for (const group of groups) {
         const chapter = document.createElement("section");
         chapter.className = "year-chapter";
-        chapter.id = `chapter-${group.yearKey}`;
-        chapter.setAttribute("aria-labelledby", `chapter-heading-${group.yearKey}`);
+        chapter.id = `chapter-${group.key}`;
+        chapter.setAttribute("aria-labelledby", `chapter-heading-${group.key}`);
 
-        const yearMeta = siteConfig.chapters?.years?.[group.yearKey] || {};
+        const chapterMeta =
+          (useChapters ? siteConfig.chapters?.items?.[group.key] : null) ||
+          siteConfig.chapters?.years?.[group.key] ||
+          {};
         const header = document.createElement("header");
         header.className = "year-chapter__header";
 
         const yearNum = document.createElement("h2");
-        yearNum.className = "year-chapter__num";
-        yearNum.id = `chapter-heading-${group.yearKey}`;
-        yearNum.textContent = group.yearKey;
+        yearNum.className = `year-chapter__num${chapterMeta.badge ? " is-chapter-numeral" : ""}`;
+        yearNum.id = `chapter-heading-${group.key}`;
+        yearNum.textContent = chapterMeta.badge || group.key;
 
         const info = document.createElement("div");
         info.className = "year-chapter__info";
 
-        if (yearMeta.title) {
+        if (chapterMeta.title) {
           const chTitle = document.createElement("p");
           chTitle.className = "year-chapter__title";
-          chTitle.textContent = yearMeta.title;
+          chTitle.textContent = chapterMeta.title;
           info.appendChild(chTitle);
         }
 
         const chSub = document.createElement("p");
         chSub.className = "year-chapter__subtitle";
-        chSub.textContent = yearMeta.subtitle || siteConfig.chapters.defaultYearSubtitle;
+        chSub.textContent = chapterMeta.subtitle || siteConfig.chapters.defaultYearSubtitle;
         info.appendChild(chSub);
 
         const countBadge = document.createElement("span");

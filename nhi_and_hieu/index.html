@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark light">
-  <title>Nhi &amp; Hiếu — Cuốn Phim Ký Ức &amp; Ánh Sáng</title>
-  <meta name="description" content="Không gian lưu giữ kỷ niệm tương tác đầy điện ảnh — trôi ngược thời gian từ những ngày mới nhất về nơi câu chuyện bắt đầu.">
+  <title>Nhi &amp; Hiếu — Memorypad · Giáng Sinh &amp; 2 Năm</title>
+  <meta name="description" content="Cuốn Memorypad nhỏ gói ghém những kỷ niệm, tiếng cười và lời nhắn anh muốn gửi riêng cho em nhân dịp Giáng Sinh &amp; kỷ niệm 2 năm.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Nhi &amp; Hiếu — Cuốn Phim Ký Ức &amp; Ánh Sáng">
-  <meta property="og:description" content="Không gian lưu giữ kỷ niệm tương tác đầy điện ảnh.">
+  <meta property="og:title" content="Nhi &amp; Hiếu — Memorypad · Giáng Sinh &amp; 2 Năm">
+  <meta property="og:description" content="Cuốn Memorypad nhỏ gói ghém những kỷ niệm, tiếng cười và lời nhắn anh muốn gửi riêng cho em.">
 
   <!-- Editorial & Archival Typography (non-blocking load with graceful offline system fallbacks) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,6 +21,7 @@
 
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/unlock-gate.css">
   <link rel="stylesheet" href="./css/cinema.css">
   <link rel="stylesheet" href="./css/playground.css">
   <link rel="stylesheet" href="./css/dialogs.css">
@@ -66,8 +67,61 @@
     </svg>
   </div>
 
+  <!-- Christmas Eve Timed Unlock Gate (23:00 GMT+8 · Dec 24, 2026) -->
+  <section id="unlock-gate" class="unlock-gate" hidden aria-labelledby="unlock-heading">
+    <div class="unlock-gate__topbar">
+      <button type="button" class="icon-btn lang-btn" id="unlock-btn-lang" aria-label="Switch interface language to English">VI</button>
+      <button type="button" class="icon-btn" id="unlock-btn-sound" aria-label="Bật nhạc nền dịu nhẹ">
+        <svg class="icon-sound-off" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        <svg class="icon-sound-on" aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+    </div>
+
+    <div class="unlock-gate__card">
+      <div class="unlock-seal" aria-hidden="true">N &amp; H</div>
+      <p class="unlock-gate__eyebrow" id="unlock-eyebrow"></p>
+      <h1 class="unlock-gate__title" id="unlock-heading">
+        <span class="unlock-gate__title-line" id="unlock-title-1"></span>
+        <span class="unlock-gate__title-line unlock-gate__title-line--italic" id="unlock-title-2"></span>
+      </h1>
+      <p class="unlock-gate__subtitle" id="unlock-subtitle"></p>
+
+      <div class="unlock-countdown" id="unlock-countdown" role="timer" aria-live="off">
+        <div class="cd-tile">
+          <span class="cd-tile__num" id="cd-days">00</span>
+          <span class="cd-tile__label" id="cd-lbl-days">Ngày</span>
+        </div>
+        <div class="cd-tile">
+          <span class="cd-tile__num" id="cd-hours">00</span>
+          <span class="cd-tile__label" id="cd-lbl-hours">Giờ</span>
+        </div>
+        <div class="cd-tile">
+          <span class="cd-tile__num" id="cd-minutes">00</span>
+          <span class="cd-tile__label" id="cd-lbl-minutes">Phút</span>
+        </div>
+        <div class="cd-tile">
+          <span class="cd-tile__num" id="cd-seconds">00</span>
+          <span class="cd-tile__label" id="cd-lbl-seconds">Giây</span>
+        </div>
+      </div>
+
+      <div class="unlock-ready-wrap" id="unlock-ready-wrap" hidden>
+        <p class="unlock-ready-title" id="unlock-ready-title"></p>
+        <button type="button" class="cta-btn cta-btn--primary" id="unlock-ready-btn">Mở Memorypad</button>
+      </div>
+
+      <div class="unlock-gate__meta">
+        <p class="unlock-target-badge" id="unlock-target-badge"></p>
+        <p class="unlock-local-note" id="unlock-local-note" hidden></p>
+      </div>
+
+      <p class="unlock-snow-hint" id="unlock-snow-hint"></p>
+      <span class="visually-hidden" id="unlock-sr-status" aria-live="polite" aria-atomic="true"></span>
+    </div>
+  </section>
+
   <!-- Top Ambient Header Bar -->
-  <header class="site-header" id="site-header">
+  <header class="site-header" id="site-header" hidden>
     <div class="site-header__inner">
       <a href="#top" class="brand-mark" id="brand-home-link">
         <span class="brand-mark__monogram" id="brand-monogram">N &amp; H</span>
@@ -125,7 +179,7 @@
   </header>
 
   <!-- Main Landmark -->
-  <main id="top">
+  <main id="top" hidden>
     <!-- Hero Observatory Section -->
     <section class="hero" id="hero-section" aria-labelledby="hero-heading">
       <!-- Ambient Interactive Starlight/Bokeh Canvas (auto-pauses offscreen) -->
@@ -233,15 +287,27 @@
         <!-- Auto-Grouped Year Chapters & Memory Articles -->
         <div class="timeline-stream" id="timeline-stream"></div>
 
-        <!-- Poetic Beginning Footer inside Timeline -->
+        <!-- Poetic Ending Letter Card inside Memorypad -->
         <div class="timeline-origin" id="timeline-origin">
-          <div class="timeline-origin__orb" aria-hidden="true"></div>
-          <h3 class="timeline-origin__title" id="origin-title"></h3>
-          <p class="timeline-origin__subtitle" id="origin-subtitle"></p>
-          <button type="button" class="pill-btn" id="btn-back-to-top">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-            <span data-i18n="timeline.backToTopAction">Return to Present</span>
-          </button>
+          <div class="ending-letter" id="ending-letter-card">
+            <div class="ending-letter__seal" aria-hidden="true">N &amp; H</div>
+            <p class="ending-letter__eyebrow" id="origin-eyebrow"></p>
+            <h3 class="timeline-origin__title" id="origin-title"></h3>
+            <div class="ending-letter__body" id="origin-letter-body"></div>
+            <p class="ending-letter__signature" id="origin-signature"></p>
+            <p class="ending-letter__postscript" id="origin-postscript"></p>
+            <p class="timeline-origin__subtitle" id="origin-subtitle" hidden></p>
+            <div class="ending-letter__actions">
+              <button type="button" class="cta-btn cta-btn--primary" id="btn-origin-cinema">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+                <span id="btn-origin-cinema-label">Xem Lại Bằng Chiếu Phim</span>
+              </button>
+              <button type="button" class="pill-btn" id="btn-back-to-top">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+                <span data-i18n="timeline.backToTopAction">Lên Đầu Memorypad</span>
+              </button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -287,7 +353,7 @@
   </main>
 
   <!-- Footer Landmark -->
-  <footer class="site-footer" id="site-footer">
+  <footer class="site-footer" id="site-footer" hidden>
     <div class="site-footer__inner">
       <p class="site-footer__dedication" id="footer-dedication"></p>
       <div class="site-footer__meta">
@@ -367,9 +433,20 @@
   <dialog id="cinema-dialog" class="cinema-dialog" closedby="any" aria-labelledby="cinema-slide-title">
     <div class="cinema-stage">
       <div class="cinema-backdrop" id="cinema-backdrop">
+        <img id="cinema-bg-a" class="cinema-slide-bg is-active" src="" alt="" aria-hidden="true">
+        <img id="cinema-bg-b" class="cinema-slide-bg" src="" alt="" aria-hidden="true">
         <img id="cinema-img-a" class="cinema-slide-img is-active" src="" alt="">
         <img id="cinema-img-b" class="cinema-slide-img" src="" alt="">
         <div class="cinema-vignette" aria-hidden="true"></div>
+      </div>
+
+      <div class="cinema-letter-overlay" id="cinema-letter-overlay" hidden>
+        <div class="cinema-letter-card">
+          <p class="cinema-letter-card__eyebrow" id="cinema-letter-eyebrow"></p>
+          <h2 class="cinema-letter-card__title" id="cinema-letter-title"></h2>
+          <div class="cinema-letter-card__body" id="cinema-letter-body"></div>
+          <p class="cinema-letter-card__sig" id="cinema-letter-sig"></p>
+        </div>
       </div>
 
       <div class="cinema-hud cinema-hud--top">
@@ -587,6 +664,7 @@
   <script defer src="./js/ambient-canvas.js"></script>
   <script defer src="./js/snow-engine.js"></script>
   <script defer src="./js/audio-engine.js"></script>
+  <script defer src="./js/unlock-gate.js"></script>
   <script defer src="./js/lightbox.js"></script>
   <script defer src="./js/cinema-reel.js"></script>
   <script defer src="./js/timeline-view.js"></script>

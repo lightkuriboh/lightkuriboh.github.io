@@ -1,53 +1,65 @@
 /**
  * ============================================================================
- *  CẤU HÌNH TRANG WEB (TIẾNG VIỆT MẶC ĐỊNH)
- *  Mọi văn bản tĩnh, nhãn nút, chủ đề màu sắc & hành vi đều chỉnh sửa tại đây.
+ *  CẤU HÌNH TRANG WEB — NHI & HIẾU MEMORYPAD (TIẾNG VIỆT MẶC ĐỊNH)
+ *  Quà Giáng Sinh & Kỷ Niệm 2 Năm — mở khóa lúc 23:00 GMT+8 ngày 24/12/2026.
  * ============================================================================
- *  Hoạt động trực tiếp trên GitHub Pages VÀ khi mở file index.html trên máy.
- *  Ngôn ngữ mặc định là Tiếng Việt ("vi"). Có thể bật/tắt nút chuyển đổi
- *  VI / EN tùy chọn bằng `meta.enableLanguageToggle`.
  */
 window.MEMORY_SITE_CONFIG = {
   // ── Thông tin trang & Ngôn ngữ ───────────────────────────────────────────
   meta: {
     lang: "vi",
-    locale: "vi-VN", // Định dạng ngày tháng tự động theo Tiếng Việt
-    enableLanguageToggle: true, // Đặt false nếu chỉ muốn giữ duy nhất Tiếng Việt
-    pageTitle: "Nhi & Hiếu — Cuốn Phim Ký Ức & Ánh Sáng",
+    locale: "vi-VN",
+    enableLanguageToggle: true,
+    pageTitle: "Nhi & Hiếu — Memorypad · Giáng Sinh & 2 Năm",
     description:
-      "Không gian lưu giữ kỷ niệm tương tác đầy điện ảnh — trôi ngược thời gian từ những ngày mới nhất về nơi câu chuyện bắt đầu.",
-    author: "Nhi & Hiếu",
+      "Cuốn Memorypad nhỏ gói ghém những kỷ niệm, tiếng cười và lời nhắn anh muốn gửi riêng cho em nhân dịp Giáng Sinh & kỷ niệm 2 năm.",
+    author: "Hiếu dành tặng Nhi",
     ogImage: "./assets/samples/2026-12-winter-lanterns.jpg",
+  },
+
+  // ── Khóa Đếm Ngược Giáng Sinh (23:00 GMT+8 · 24/12/2026) ─────────────────
+  unlock: {
+    enabled: true,
+    /**
+     * Thời điểm mở khóa chính xác theo múi giờ GMT+8 (Asia/Taipei, không đổi giờ mùa hè).
+     * Có thể thêm `?preview=1` vào URL để xem trước toàn bộ Memorypad bất cứ lúc nào.
+     */
+    date: "2026-12-24",
+    time: "23:00:00",
+    timeZone: "Asia/Taipei",
+    timeZoneLabel: "GMT+8",
+    previewParam: "preview",
+    eyebrow: "Quà Giáng Sinh & Kỷ Niệm 2 Năm · Nhi & Hiếu",
+    titleLine1: "Memorypad của tụi mình",
+    titleLine2: "đang chờ đúng khoảnh khắc để mở ra.",
+    subtitle:
+      "Anh đã gói ghém lại những bức ảnh, những chuyến đi và vài lời nhắn nhỏ trong hai năm qua vào đây. Chờ đến đúng 23:00 (GMT+8) đêm Giáng Sinh 24/12/2026 để mở quà nhé em.",
+    targetPrefix: "Mở khóa lúc",
+    localTimeNote: "({local} theo giờ thiết bị của bạn)",
+    snowHint: "Trong lúc chờ, em có thể chạm vào những bông tuyết đang rơi để xem chúng vỡ lấp lánh nha ❄",
+    units: {
+      days: "Ngày",
+      hours: "Giờ",
+      minutes: "Phút",
+      seconds: "Giây",
+    },
+    readyEyebrow: "Đã đến khoảnh khắc rồi ✨",
+    readyTitle: "Giáng Sinh An Lành & Mừng 2 Năm Của Tụi Mình!",
+    readyButton: "Mở Memorypad",
+    previewToast: "Đang mở ở chế độ xem trước (?preview=1)",
   },
 
   // ── Giao diện & Hiệu ứng mặc định ────────────────────────────────────────
   theme: {
-    defaultMode: "dark", // "dark" (Rạp Phim Trầm Ấm) | "light" (Trang Album Nắng Sớm)
+    defaultMode: "dark",
     allowModeToggle: true,
-    /**
-     * Tông màu mặc định của toàn trang — hiện đặt là tông Giáng Sinh "christmas-eve"
-     * kèm hiệu ứng tuyết rơi vỡ lấp lánh & dây đèn lễ hội.
-     * Các lựa chọn có sẵn:
-     *   "christmas-eve"     (Đêm Giáng Sinh Tuyết Rơi — thông xanh, đỏ ấm, ánh vàng & tuyết rơi)
-     *   "winter-wonderland" (Tuyết Trắng Đêm Đông — xanh băng tuyết, ánh bạc & tuyết rơi)
-     *   "velvet-rose"       (Hoa Hồng Nhung — lãng mạn, trầm ấm)
-     *   "blush-dream"       (Hồng Phấn Hoàng Hôn — ngọt ngào, mơ mộng)
-     *   "champagne-candle"  (Ánh Nến Champagne — cổ điển, ấm cúng)
-     *   "lavender-dusk"     (Hoàng Hôn Oải Hương — thơ mộng, bầu trời sao)
-     *   "peach-blossom"     (Đào Phai Nắng Mai — dịu nhẹ, rạng rỡ)
-     *   "cinema-velvet"     (Rạp Phim Cổ Điển — đen trầm & vàng đồng)
-     */
     defaultTone: "christmas-eve",
     allowToneToggle: true,
-    enableSeasonalEffects: true, // Bật tuyết rơi bấm nổ & dây đèn trang trí cho các tông Giáng Sinh
-    defaultView: "timeline", // "timeline" | "playground"
+    enableSeasonalEffects: true,
+    defaultView: "timeline",
     enableAmbientParticles: true,
     enableFilmGrain: true,
     enableTiltEffect: true,
-    /**
-     * Bảng tông màu chủ đạo (có thể thêm hoặc chỉnh mã màu tùy ý).
-     * Mỗi tông hỗ trợ đầy đủ cả chế độ Tối (dark) và Sáng (light).
-     */
     tones: {
       "christmas-eve": {
         label: "Đêm Giáng Sinh Tuyết Rơi",
@@ -366,49 +378,45 @@ window.MEMORY_SITE_CONFIG = {
         },
       },
     },
-    /**
-     * Bảng màu cảm xúc riêng cho từng kỷ niệm (dùng làm ánh sáng phụ khi cuộn
-     * và nhãn màu trên mỗi thẻ kỷ niệm).
-     */
     moods: {
       ember: {
-        label: "Đèn Lồng Ấm",
+        label: "Hơi Ấm",
         accent: "#e8a86b",
         glowDark: "rgba(232, 146, 78, 0.24)",
         glowLight: "rgba(217, 134, 65, 0.16)",
       },
       forest: {
-        label: "Sương Rừng Thông",
+        label: "Mùa Đông Nhật",
         accent: "#8ab89a",
         glowDark: "rgba(116, 178, 140, 0.22)",
         glowLight: "rgba(74, 135, 98, 0.14)",
       },
       ocean: {
-        label: "Hoàng Hôn Biển",
+        label: "Nắng Gió Biển",
         accent: "#7ba7cc",
         glowDark: "rgba(95, 152, 206, 0.24)",
         glowLight: "rgba(69, 124, 178, 0.15)",
       },
       amber: {
-        label: "Mưa & Đĩa Than",
+        label: "Đời Thường Ngọt",
         accent: "#d99d66",
         glowDark: "rgba(209, 134, 69, 0.23)",
         glowLight: "rgba(186, 114, 52, 0.15)",
       },
       sakura: {
-        label: "Cánh Hoa Xuân",
+        label: "Rung Động Đầu",
         accent: "#e3a1b0",
         glowDark: "rgba(227, 151, 170, 0.22)",
         glowLight: "rgba(204, 115, 138, 0.15)",
       },
       midnight: {
-        label: "Đêm Đầy Sao",
+        label: "Ánh Đèn Đêm",
         accent: "#9f9ae8",
         glowDark: "rgba(130, 124, 224, 0.24)",
         glowLight: "rgba(104, 96, 198, 0.14)",
       },
       golden: {
-        label: "Nắng Chiều Thu",
+        label: "Hoàng Hôn Ấm",
         accent: "#e5c176",
         glowDark: "rgba(229, 188, 98, 0.24)",
         glowLight: "rgba(196, 154, 62, 0.16)",
@@ -419,32 +427,29 @@ window.MEMORY_SITE_CONFIG = {
   // ── Âm thanh nền tùy chọn ────────────────────────────────────────────────
   audio: {
     enabled: true,
-    /**
-     * Để trống `src: ""` để dùng giai điệu đàn dịu nhẹ tạo sẵn bằng Web Audio
-     * (chạy offline không cần file nhạc). Hoặc điền đường dẫn file nhạc riêng,
-     * ví dụ: "./assets/audio/nhac-nen.mp3".
-     */
     src: "",
-    trackTitle: "Giai Điệu Ánh Sao (Nhạc Nền)",
+    trackTitle: "Giai Điệu Đêm Giáng Sinh (Nhạc Nền)",
     volume: 0.35,
   },
 
   // ── Dữ liệu & Lưu trữ ────────────────────────────────────────────────────
   data: {
     externalMemoriesJson: "",
-    sortDirection: "desc", // "desc" = mới nhất ở trên, cuộn xuống về xưa nhất
+    /**
+     * "curated" = giữ đúng thứ tự mạch cảm xúc đã tuyển chọn
+     * "desc" / "asc" = tự động sắp theo ngày tháng
+     */
+    sortDirection: "curated",
+    groupBy: "chapter", // "chapter" | "year"
+    anniversaryStartDate: "2024-11-24",
     enableFavoritesStorage: true,
-    favoritesStorageKey: "nhi_and_hieu_favorite_memories_v1",
+    favoritesStorageKey: "nhi_and_hieu_memorypad_favorites_v2",
   },
 
-  // ── Studio Chỉnh Sửa & Xem Trước Kỷ Niệm ─────────────────────────────────
+  // ── Studio Chỉnh Sửa (Ẩn nút trên thanh công cụ cho gọn quà tặng; mở qua ?studio=1 hoặc Shift+E) ──
   studio: {
     enabled: true,
-    showToolbarButton: true,
-    /**
-     * Mẹo: Đặt `showToolbarButton: false` nếu muốn ẩn nút cây bút khi chia sẻ,
-     * bạn vẫn mở Studio bất cứ lúc nào qua `?studio=1` hoặc nhấn Shift + E.
-     */
+    showToolbarButton: false,
     allowUrlTrigger: true,
   },
 
@@ -452,114 +457,131 @@ window.MEMORY_SITE_CONFIG = {
   brand: {
     monogram: "N & H",
     name: "Nhi & Hiếu",
-    tagline: "Đài Ký Ức",
+    tagline: "Memorypad",
   },
 
   // ── Màn mở đầu (Hero) ────────────────────────────────────────────────────
   hero: {
-    eyebrow: "Cuốn Phim Kỷ Niệm · Hiện Tại → Khởi Đầu",
-    titleLine1: "Mọi phút giây dịu êm,",
-    titleLine2: "lưu giữ trong nắng ấm.",
+    eyebrow: "Memorypad · Giáng Sinh & Kỷ Niệm 2 Năm",
+    titleLine1: "Hai năm bên nhau,",
+    titleLine2: "gói gọn trong Memorypad này.",
     subtitle:
-      "Cuộn nhẹ ngược dòng thời gian qua từng chương chuyện của tụi mình—từ ánh đèn lồng mùa đông mới nhất trở về buổi chiều thu đầu tiên nơi mọi thứ bắt đầu.",
-    primaryCta: "Bắt Đầu Hành Trình",
+      "Mỗi trang là một mảnh ký ức anh muốn giữ lại cho em—từ cái nắm tay đầu tiên, những chuyến đi cười nghiêng ngả, cho đến những phút bình yên giản dị nhất.",
+    primaryCta: "Mở Trang Đầu Tiên",
     secondaryCta: "Chiếu Phim Ký Ức",
-    playgroundCta: "Mở Bàn Kỷ Niệm",
-    scrollHint: "Cuộn xuống để đi ngược thời gian",
+    playgroundCta: "Bàn Ảnh Memorypad",
+    scrollHint: "Cuộn chậm xuống theo từng nhịp cảm xúc",
     echoHintPrefix: "Đi nhanh tới kỷ niệm:",
     stats: {
       memoriesLabel: "Kỷ Niệm",
       photosLabel: "Khung Hình",
-      yearsLabel: "Chương Năm",
-      spanLabel: "Ngày Đã Qua",
+      yearsLabel: "Chương Cảm Xúc",
+      spanLabel: "Ngày Bên Nhau",
     },
   },
 
-  // ── Tiêu đề & Lời dẫn theo từng Năm ──────────────────────────────────────
+  // ── Các Chương Cảm Xúc ───────────────────────────────────────────────────
   chapters: {
-    defaultYearSubtitle: "Những mảnh ghép thời gian xếp từ mới nhất về trước",
-    directionBadge: "Mới nhất → Xưa nhất",
+    defaultYearSubtitle: "Những mảnh ghép ký ức được xếp theo dòng cảm xúc",
+    directionBadge: "Hành Trình Cảm Xúc",
     memoryCountSingular: "{count} kỷ niệm",
     memoryCountPlural: "{count} kỷ niệm",
-    years: {
-      "2026": {
-        title: "Đuổi Theo Nắng Vàng",
-        subtitle: "Đêm đèn lồng phố cũ, sương sớm rừng thông và gió mặn ven biển.",
-      },
-      "2025": {
-        title: "Mưa Chậm & Mùa Hoa",
-        subtitle: "Những chiều nghe đĩa than bên cửa kính mưa và đại lộ hoa nở.",
-      },
-      "2024": {
-        title: "Dưới Bầu Trời Đêm",
-        subtitle: "Những câu chuyện thâu đêm dưới bầu trời đầy sao mùa hạ.",
-      },
-      "2023": {
+    items: {
+      "chapter-1": {
+        badge: "I",
+        shortLabel: "I · Khởi Đầu",
         title: "Nơi Mọi Thứ Bắt Đầu",
-        subtitle: "Lá thu vàng, chiếc ghế gỗ lặng lẽ và khung hình đầu tiên.",
+        subtitle: "Từ cái nắm tay ngại ngùng đầu tiên đến cái ôm ấm áp giữa mưa lạnh.",
+      },
+      "chapter-2": {
+        badge: "II",
+        shortLabel: "II · Đi Khắp Thế Gian",
+        title: "Đi Khắp Thế Gian Cùng Nhau",
+        subtitle: "Những chuyến đi nhỏ qua bốn mùa, những tiếng cười giòn tan và bầu trời rộng mở bên em.",
+      },
+      "chapter-3": {
+        badge: "III",
+        shortLabel: "III · Điều Anh Thương",
+        title: "Những Điều Nhỏ Bé Anh Thương Nhất",
+        subtitle: "Chẳng cần đi đâu xa—chỉ cần ở cạnh em, điều bình dị nhất cũng hóa dịu dàng.",
       },
     },
+    years: {},
   },
 
-  // ── Dòng thời gian (Timeline) ────────────────────────────────────────────
+  // ── Bức Thư Kết Cuốn Memorypad (overall_ending_note.md) ──────────────────
+  endingLetter: {
+    eyebrow: "Lời Kết · Gửi Em Nhân Dịp Hai Năm & Giáng Sinh",
+    title: "Hai năm rồi, cảm ơn em vì tất cả.",
+    paragraphs: [
+      "Hai năm rồi. Em đã viết cho anh rất nhiều thư nhỉ? Và anh cũng biết em cũng thích nhận thư của anh lắm. Mà anh lại viết hơi kém, anh sẽ cố gắng dần nha.",
+      "Em là một cô gái tuyệt vời, xinh xắn, đáng yêu, rất thông minh, và giàu cảm xúc. Anh rất tự hào vì có một người bạn gái như em.",
+      "Cảm ơn em đã cho anh rất nhiều tình yêu, nhiều cái ôm, nhiều nụ hôn, cho anh cảm giác được yêu, được quan tâm, và được ngưỡng mộ. Anh rất hạnh phúc.",
+      "Hai năm rồi, mình đã có rất nhiều kỷ niệm cùng nhau. Vui có, buồn có, vui cười có, giận dỗi có. Sẽ còn những cung bậc cảm xúc khác nữa, mình cùng cố gắng hoàn thiện bản thân, để có thể trải nghiệm cùng nhau thật nhiều nữa nhé!",
+    ],
+    signature: "Yêu em. <3",
+    postscript: "— Hiếu · Giáng Sinh & Kỷ Niệm 2 Năm",
+    replayCinemaAction: "Xem Lại Bằng Chiếu Phim",
+  },
+
+  // ── Dòng cảm xúc (Timeline / Memorypad Stream) ───────────────────────────
   timeline: {
-    sectionTitle: "Cuốn Phim Theo Thời Gian",
-    railLabel: "Chuyển nhanh qua từng kỷ niệm theo ngày",
-    railNewestLabel: "Hiện Tại",
-    railEarliestLabel: "Khởi Đầu",
+    sectionTitle: "Hành Trình Memorypad",
+    railLabel: "Chuyển nhanh qua từng kỷ niệm",
+    railNewestLabel: "Khởi Đầu",
+    railEarliestLabel: "Lời Kết",
     milestoneBadge: "Dấu Mốc",
     photoCountSingular: "{count} khung hình",
     photoCountPlural: "{count} khung hình",
-    openMemoryAction: "Xem khung hình",
-    shuffleDeckAction: "Ảnh tiếp theo",
+    openMemoryAction: "Xem lớn",
+    shuffleDeckAction: "Ảnh tiếp",
     shuffleDeckHint: "Nhấn vào ảnh hoặc mũi tên để lật chồng ảnh",
     favoriteAddLabel: "Lưu vào yêu thích",
     favoriteRemoveLabel: "Bỏ khỏi yêu thích",
     favoriteSavedToast: "Đã lưu vào mục yêu thích",
     favoriteRemovedToast: "Đã bỏ khỏi mục yêu thích",
-    beginningMarkerTitle: "Điểm Khởi Đầu Của Cuốn Phim",
-    beginningMarkerSubtitle:
-      "Mọi bức ảnh phía trên đều lớn lên từ khởi đầu dịu dàng này—và phía trước vẫn còn vô vàn khung hình đang chờ tụi mình ghi lại.",
-    backToTopAction: "Trở Về Hiện Tại",
+    beginningMarkerTitle: "Hai năm rồi, cảm ơn em vì tất cả.",
+    beginningMarkerSubtitle: "Yêu em. <3",
+    backToTopAction: "Lên Đầu Memorypad",
   },
 
-  // ── Sân chơi tương tác ("Bàn Kỷ Niệm") ───────────────────────────────────
+  // ── Sân chơi tương tác ("Bàn Ảnh Memorypad") ─────────────────────────────
   playground: {
-    title: "Bàn Kỷ Niệm Tương Tác",
+    title: "Bàn Ảnh Memorypad",
     subtitle:
-      "Tự do kéo thả từng tấm ảnh Polaroid trên mặt bàn, lần theo sợi chỉ vàng nối từ mới nhất về xưa nhất, hoặc nhấn vào ảnh để mở câu chuyện.",
-    tidyAction: "Xếp Vòng Cung",
+      "Tự do kéo thả từng tấm ảnh Polaroid trên mặt bàn, lần theo sợi chỉ vàng nối suốt hành trình cảm xúc của tụi mình, hoặc nhấn vào ảnh để mở câu chuyện.",
+    tidyAction: "Xếp Gọn Lại",
     scatterAction: "Rải Ảnh Ngẫu Nhiên",
     resetZoomAction: "Đặt Lại Góc Nhìn",
-    threadToggleOn: "Ẩn Sợi Chỉ Thời Gian",
-    threadToggleOff: "Hiện Sợi Chỉ Thời Gian",
-    newestTag: "Mới nhất",
-    earliestTag: "Xưa nhất",
+    threadToggleOn: "Ẩn Sợi Chỉ Ký Ức",
+    threadToggleOff: "Hiện Sợi Chỉ Ký Ức",
+    newestTag: "Khởi đầu",
+    earliestTag: "Lời kết",
     dragHint: "Kéo để sắp xếp · Nhấn để mở",
     keyboardHint: "Dùng phím mũi tên khi chọn thẻ để di chuyển, hoặc Enter để mở xem.",
   },
 
   // ── Thanh Tìm kiếm, Lọc & Điều khiển ─────────────────────────────────────
   controls: {
-    skipToContent: "Đi thẳng tới kỷ niệm",
-    navLabel: "Điều hướng đài ký ức",
+    skipToContent: "Đi thẳng tới Memorypad",
+    navLabel: "Điều hướng Memorypad",
     viewModeLabel: "Chế độ hiển thị",
-    timelineTab: "Dòng Thời Gian",
+    timelineTab: "Memorypad",
     playgroundTab: "Bàn Ảnh",
     cinemaButton: "Chiếu Phim",
     searchLabel: "Tìm kiếm kỷ niệm",
-    searchPlaceholder: "Tìm câu chuyện, địa điểm, ngày tháng...",
+    searchPlaceholder: "Tìm câu chuyện, địa điểm, kỷ niệm...",
     clearSearchLabel: "Xóa từ khóa tìm kiếm",
-    allYearsLabel: "Mọi Năm",
+    allYearsLabel: "Tất Cả Chương",
     allTagsLabel: "Mọi Khoảnh Khắc",
     favoritesOnlyLabel: "Yêu Thích",
     themeToLightLabel: "Chuyển sang giao diện giấy sáng",
-    themeToDarkLabel: "Chuyển sang giao diện rạp phim tối",
+    themeToDarkLabel: "Chuyển sang giao diện đêm ấm",
     motionPauseLabel: "Tạm dừng chuyển động",
     motionResumeLabel: "Tiếp tục chuyển động",
     soundOnLabel: "Bật nhạc nền dịu nhẹ",
     soundOffLabel: "Tắt nhạc nền",
-    studioOpenLabel: "Mở Studio Kỷ Niệm",
+    studioOpenLabel: "Mở Studio Biên Tập",
     tonePickerOpenLabel: "Chọn tông màu lãng mạn",
     tonePickerTitle: "Sắc Màu Không Gian",
     tonePickerSubtitle: "Chọn bảng màu phù hợp với cảm xúc hôm nay",
@@ -568,20 +590,20 @@ window.MEMORY_SITE_CONFIG = {
     languageSwitchToViLabel: "Chuyển giao diện sang Tiếng Việt",
     resultsCountSingular: "Đang hiện {count} kỷ niệm",
     resultsCountPlural: "Đang hiện {count} kỷ niệm",
-    emptyTitle: "Chưa thấy kỷ niệm nào khớp ống kính này",
+    emptyTitle: "Chưa thấy kỷ niệm nào khớp bộ lọc này",
     emptyDescription:
-      "Thử xóa từ khóa tìm kiếm, đổi năm hoặc tắt bộ lọc yêu thích để hiện lại toàn bộ cuốn phim nhé.",
-    emptyResetAction: "Đặt Lại Tất Cả Bộ Lọc",
+      "Thử xóa từ khóa tìm kiếm, chọn lại chương hoặc tắt bộ lọc yêu thích để hiện lại toàn bộ Memorypad nhé.",
+    emptyResetAction: "Hiện Lại Tất Cả",
   },
 
   // ── Hộp thoại xem ảnh chi tiết (Lightbox) ────────────────────────────────
   lightbox: {
-    dialogLabel: "Trình xem ảnh kỷ niệm",
+    dialogLabel: "Trình xem ảnh Memorypad",
     closeLabel: "Đóng trình xem",
     prevPhotoLabel: "Ảnh trước",
     nextPhotoLabel: "Ảnh tiếp theo",
-    prevMemoryLabel: "Kỷ niệm mới hơn",
-    nextMemoryLabel: "Kỷ niệm xưa hơn",
+    prevMemoryLabel: "Kỷ niệm trước",
+    nextMemoryLabel: "Kỷ niệm tiếp theo",
     toggleZoomInLabel: "Phóng to ảnh",
     toggleZoomOutLabel: "Thu về cỡ gốc",
     toggleStoryHideLabel: "Ẩn phần ghi chép",
@@ -592,14 +614,14 @@ window.MEMORY_SITE_CONFIG = {
 
   // ── Chế độ Chiếu Phim Tự Động (Cinema Reel) ──────────────────────────────
   cinemaReel: {
-    dialogLabel: "Trình chiếu phim kỷ niệm tự động",
-    eyebrow: "Chiếu Phim Ký Ức",
+    dialogLabel: "Trình chiếu phim Memorypad tự động",
+    eyebrow: "Chiếu Phim Memorypad",
     pauseLabel: "Tạm dừng",
     playLabel: "Tiếp tục chiếu",
     prevLabel: "Khung trước",
     nextLabel: "Khung tiếp",
-    orderNewestFirst: "Thứ tự: Mới → Xưa",
-    orderEarliestFirst: "Thứ tự: Xưa → Mới",
+    orderNewestFirst: "Thứ tự: Mạch cảm xúc",
+    orderEarliestFirst: "Thứ tự: Đảo ngược",
     speedLabel: "Nhịp",
     speedSlow: "Chậm rãi (9s)",
     speedMedium: "Điện ảnh (6s)",
@@ -610,18 +632,18 @@ window.MEMORY_SITE_CONFIG = {
 
   // ── Studio Biên Tập & Xuất Cấu Hình ──────────────────────────────────────
   studioUi: {
-    title: "Studio Biên Tập Kỷ Niệm",
+    title: "Studio Biên Tập Memorypad",
     subtitle:
-      "Thêm hoặc thử nghiệm kỷ niệm mới trực tiếp với ảnh trên máy, xem cách trang tự sắp xếp rồi xuất file cấu hình sẵn sàng đẩy lên GitHub Pages.",
+      "Thêm hoặc thử nghiệm kỷ niệm mới trực tiếp với ảnh trên máy rồi xuất file cấu hình sẵn sàng đẩy lên GitHub Pages.",
     closeLabel: "Đóng Studio",
     tabAddMemory: "Thêm / Xem Trước",
     tabSiteTexts: "Sửa Nhanh Văn Bản",
     tabExport: "Xuất File Cấu Hình",
     dateLabel: "Ngày kỷ niệm (YYYY-MM-DD, YYYY-MM hoặc YYYY)",
     titleLabel: "Tiêu đề kỷ niệm",
-    titlePlaceholder: "VD: Đêm Ăn Mì Khuya Ở Đà Lạt",
+    titlePlaceholder: "VD: Đêm Giáng Sinh Của Tụi Mình",
     locationLabel: "Địa điểm (tùy chọn)",
-    locationPlaceholder: "VD: Đà Lạt, Lâm Đồng",
+    locationPlaceholder: "VD: Đài Bắc",
     moodLabel: "Không khí màu sắc",
     layoutLabel: "Bố cục hiển thị",
     layoutOptions: {
@@ -633,12 +655,12 @@ window.MEMORY_SITE_CONFIG = {
       diptych: "Cặp ảnh đôi song hành",
     },
     tagsLabel: "Thẻ phân loại (ngăn cách bằng dấu phẩy)",
-    tagsPlaceholder: "du-lich, mua-thu, dau-moc",
+    tagsPlaceholder: "du-lich, giang-sinh, dau-moc",
     milestoneLabel: "Đánh dấu là kỷ niệm Dấu Mốc",
     quoteLabel: "Câu trích dẫn ngắn (tùy chọn)",
     quotePlaceholder: "Một câu nói hay cảm xúc muốn giữ mãi...",
     storyLabel: "Nội dung kỷ niệm",
-    storyPlaceholder: "Kể lại chuyện hôm ấy, mùi không khí, điều làm cả hai bật cười...",
+    storyPlaceholder: "Kể lại chuyện hôm ấy, điều làm cả hai bật cười...",
     photosLabel: "Hình ảnh (kéo thả ảnh xem trước HOẶC dán đường dẫn như ./memories/...)",
     photoDropHint:
       "Kéo thả ảnh vào đây hoặc nhấn để chọn (xem trước ngay trên trình duyệt; chỉnh thư mục xuất bên dưới)",
@@ -660,7 +682,7 @@ window.MEMORY_SITE_CONFIG = {
     resetSessionBtn: "Khôi Phục Bản Gốc",
     copiedFeedback: "Đã sao chép vào bộ nhớ tạm!",
     clipboardErrorFeedback: "Không thể sao chép tự động — hãy dùng nút Tải file nhé.",
-    addedFeedback: "Đã thêm kỷ niệm và tự động sắp xếp vào dòng thời gian!",
+    addedFeedback: "Đã thêm kỷ niệm vào Memorypad!",
     siteAppliedFeedback: "Đã cập nhật văn bản trang!",
     resetFeedback: "Đã khôi phục cấu hình ban đầu.",
     exportHelp:
@@ -677,14 +699,14 @@ window.MEMORY_SITE_CONFIG = {
     yearsAgoSingular: "{count} năm trước",
     yearsAgoPlural: "{count} năm trước",
     upcoming: "Sắp tới",
-    unknownDate: "Vô thời hạn",
+    unknownDate: "Mãi giữ",
   },
 
   // ── Lời Kết Cuối Trang ───────────────────────────────────────────────────
   footer: {
     dedication:
-      "Dành trọn hơi ấm cho Nhi & Hiếu — nơi lưu giữ từng tấm ảnh, ngày tháng và những câu chuyện nhỏ mà tụi mình không bao giờ muốn quên.",
-    shortcutSummary: "Phím tắt: / Tìm kiếm · T Dòng thời gian · P Bàn ảnh · C Chiếu phim · Esc Đóng",
-    copyrightPrefix: "Lưu trữ & chăm chút bởi",
+      "Dành tặng Nhi nhân dịp Giáng Sinh & kỷ niệm 2 năm bên nhau — cuốn Memorypad lưu giữ từng khoảnh khắc của tụi mình.",
+    shortcutSummary: "Phím tắt: / Tìm kiếm · T Memorypad · P Bàn ảnh · C Chiếu phim · Esc Đóng",
+    copyrightPrefix: "Lưu giữ với tất cả yêu thương bởi",
   },
 };

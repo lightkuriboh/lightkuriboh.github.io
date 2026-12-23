@@ -327,6 +327,7 @@
           img.alt = mem.photos[0].alt;
           img.loading = "lazy";
           img.draggable = false;
+          img.style.objectPosition = mem.photos[0].focalPoint || "50% 42%";
           thumb.appendChild(img);
         }
 
